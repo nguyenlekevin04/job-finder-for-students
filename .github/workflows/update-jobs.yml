@@ -17,7 +17,9 @@ jobs:
   # Production only (2026-11-17): the team ships straight to production, so no staging copy.
   fetch:
     name: Fetch (production)
-    runs-on: ubuntu-latest
+    # Workday (NVIDIA, Intel, Micron, GlobalFoundries) answers 429 to many shared x64 runner IPs;
+    # in a 2026-12-03 probe the ARM runners got through (free for public repos).
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 30
     concurrency:
       group: update-jobs-production
