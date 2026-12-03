@@ -67,7 +67,7 @@ def fetch() -> list[Job]:
             # close like any unlisted posting. Any other error fails the source (postings stay unknown).
             if err.response is None or err.response.status_code != 404:
                 raise
-            print(f"  ! {NAME}: board {token} is gone (404); remove it from COMPANIES")
+            print(f"::warning title=Greenhouse board gone::{token} (404); remove it from COMPANIES")
             continue
         jobs.extend(parse(data, token, company))
         time.sleep(0.3)
