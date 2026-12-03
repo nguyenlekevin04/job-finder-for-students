@@ -114,18 +114,22 @@ def fetch(t: Tenant) -> list[Job]:
         raise RuntimeError(f"{t.NAME}: more than {MAX_PAGES * PAGE} postings; raise MAX_PAGES")
     if total and seen < min(total, MAX_PAGES * PAGE) - FEED_SLACK:
         raise RuntimeError(f"{t.NAME}: feed ended early: got {seen} of {total}")
-    jobs = []
+    jobs, unread = [], 0
     for p in rows:
         if not is_student_title(p["title"]):
             continue
         time.sleep(0.4)
+        listed = place(p.get("locationsText") or "")
         try:
             found, description, posted = parse_detail(get_json(f"{t.api}{p['externalPath']}", headers=EN))
         except Exception as err:  # a missing description is fine
             print(f"  {t.NAME} detail {p['externalPath']} failed: {err}")
             found, description, posted = [], "", None
-        listed = place(p.get("locationsText") or "")
+            unread += not listed
         found = found or ([listed] if listed else [])  # the list's place when the detail names none
         if found:
             jobs.append(make_job(t, p, found, description, posted))
+    # A "2 Locations" posting whose detail failed can't be placed; leaving it out would close it.
+    if unread:
+        raise RuntimeError(f"{t.NAME}: {unread} multi-location postings could not be read")
     return jobs

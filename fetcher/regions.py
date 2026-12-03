@@ -52,12 +52,6 @@ def country_code(country: str | None) -> str | None:
     return _LOOKUP.get((country or "").strip().lower())
 
 
-def region_of(country: str | None) -> str | None:
-    """"europe" / "asia" for an allowlisted country, else None (US, Russia, unknown …)."""
-    code = country_code(country)
-    return None if code is None else "europe" if code in EUROPE else "asia"
-
-
 def country_name(code: str) -> str:
     return (EUROPE | ASIA)[code][1]
 
@@ -67,13 +61,17 @@ def place(location: str, country: str | None = None, codes: bool = False) -> str
 
     `location` is a job site's place text ("China, Shanghai", "Penang, Malaysia - Grande",
     "Munich, BY, DE"). When the source states the `country` separately, that decides; otherwise
-    the part naming an allowlisted country does. Two-letter parts count as countries only with
-    `codes` (a source that writes ISO codes), so "Meridian, ID" never reads as Indonesia. The city
+    the part naming an allowlisted country does. With `codes` (a source writing "City, STATE, CC")
+    only the last part is the country, so "Berlin, BE, DE" isn't Belgium; without it two-letter
+    parts never count, so "Meridian, ID" never reads as Indonesia. The city
     is the part on the far side from the country; parts with digits ("Fab 10N/X"), all-caps site
     codes ("MSB") and parts without Latin letters are left out.
     """
     parts = [p.strip() for p in re.split(r",|\s+-\s+", location or "") if p.strip()]
-    found = [(i, c) for i, p in enumerate(parts) if (c := country_code(p)) and (codes or len(p) > 2)]
+    if codes:
+        found = [(len(parts) - 1, c)] if parts and (c := country_code(parts[-1])) else []
+    else:
+        found = [(i, c) for i, p in enumerate(parts) if (c := country_code(p)) and len(p) > 2]
     code = country_code(country) if country else (found[0][1] if found else None)
     if code is None:
         return None

@@ -2,19 +2,19 @@ import json
 
 import pytest
 
-from fetcher.regions import board_cities, place, places, region_of
+from fetcher.regions import board_cities, country_code, place, places
 from fetcher.sources import amazon, infineon, smartrecruiters, workday
 
 
-@pytest.mark.parametrize("country, region", [
-    ("Germany", "europe"), ("DE", "europe"), ("GBR", "europe"), ("Switzerland", "europe"), ("Serbia", "europe"),
-    ("Norway", "europe"), ("China", "asia"), ("PRC", "asia"), ("Korea, Republic of", "asia"), ("Israel", "asia"),
-    ("India", "asia"), ("Singapore", "asia"),
-    ("United States of America", None), ("USA", None), ("Canada", None), ("Brazil", None), ("Russia", None),
-    ("Belarus", None), ("Turkey", None), ("Australia", None), ("Remote", None), ("", None), (None, None),
+@pytest.mark.parametrize("country, allowed", [
+    ("Germany", True), ("DE", True), ("GBR", True), ("Switzerland", True), ("Serbia", True),
+    ("Norway", True), ("China", True), ("PRC", True), ("Korea, Republic of", True), ("Israel", True),
+    ("India", True), ("Singapore", True),
+    ("United States of America", False), ("USA", False), ("Canada", False), ("Brazil", False), ("Russia", False),
+    ("Belarus", False), ("Turkey", False), ("Australia", False), ("Remote", False), ("", False), (None, False),
 ])
-def test_region_of(country, region):
-    assert region_of(country) == region
+def test_allowlist(country, allowed):
+    assert (country_code(country) is not None) == allowed
 
 
 @pytest.mark.parametrize("location, country, codes, expected", [
@@ -25,6 +25,12 @@ def test_region_of(country, region):
     ("Hiroshima - Fab 15, Japan", None, False, "Hiroshima, Japan"),
     ("Munich, BY, DE", None, True, "Munich, Germany"),               # Infineon: ISO codes
     ("SG", None, True, "Singapore"),
+    # Infineon writes "City, STATE, COUNTRY": only the last part is the country.
+    ("Berlin, BE, DE", None, True, "Berlin, Germany"),
+    ("Jena, TH, DE", None, True, "Jena, Germany"),
+    ("Rostock, MV, DE", None, True, "Rostock, Germany"),
+    ("Kokomo, IN, US", None, True, None),
+    ("Boise, ID, US", None, True, None),
     ("Meridian, ID", None, False, None),                             # Idaho, not Indonesia
     ("Minneapolis, MN", None, False, None),                          # Minnesota, not Mongolia
     ("US, CA, Santa Clara", None, False, None),
@@ -96,6 +102,21 @@ def test_workday_fetch(monkeypatch, fixture_text):
     assert by_title["Research Scientist Intern - 2027"].location == "Zurich, Switzerland"
 
 
+def test_workday_unreadable_multi_location_posting_fails_the_source(monkeypatch, fixture_text):
+    monkeypatch.setattr("time.sleep", lambda _s: None)
+    listing = load(fixture_text, "workday_nvidia.json")
+    monkeypatch.setattr(workday, "post_json", lambda url, body, **kw: listing)
+
+    def get_json(url, **kw):
+        if "Sales-Operations" in url:
+            raise OSError("timeout")
+        return {}
+
+    monkeypatch.setattr(workday, "get_json", get_json)
+    with pytest.raises(RuntimeError, match="NVIDIA: 1 multi-location postings could not be read"):
+        workday.TENANTS[0].fetch()
+
+
 def test_infineon_global(fixture_text):
     jobs = infineon.parse_global(load(fixture_text, "infineon_global.json"))
     assert [(j.location, j.city, j.cities) for j in jobs] == [
@@ -106,6 +127,16 @@ def test_infineon_global(fixture_text):
         ("Villach, Austria", "global", ["global"]),
         ("Shanghai, China", "global", ["global"]),
     ]  # Leominster, MA, US is dropped
+
+
+def test_infineon_berlin_job_reaches_the_berlin_board_and_us_jobs_are_dropped():
+    data = {"data": {"positions": [
+        {"id": 1, "name": "Working Student Software", "standardizedLocations": ["Berlin, BE, DE"]},
+        {"id": 2, "name": "Intern Software", "standardizedLocations": ["Kokomo, IN, US"]},
+    ]}}
+    jobs = infineon.parse_global(data)
+    assert [(j.source_id, j.city, j.cities, j.location) for j in jobs] == [
+        ("1", "berlin", ["berlin", "global"], "Berlin, Germany")]
 
 
 def test_infineon_fetch_marks_dresden_student_jobs_global(monkeypatch, fixture_text):
