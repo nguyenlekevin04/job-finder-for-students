@@ -5,7 +5,7 @@ import { LEGAL_PLACEHOLDERS, OPERATOR } from "@/lib/legal";
 // and fill in the real data in web/lib/legal.ts.
 
 export const metadata: Metadata = {
-  title: "Imprint", // layout template adds " · dresden/jobs"
+  title: "Imprint", // layout template adds " · internstack"
   // Keep the operator's name and address out of search results; the page stays reachable from the footer.
   robots: { index: false, follow: true },
 };
@@ -49,7 +49,7 @@ const SECTIONS: [string, React.ReactNode][] = [
     "Job postings belong to their employers",
     <>
       <p>
-        dresden/jobs collects student job postings from public job boards and employer career pages once a day and links to
+        internstack collects student job postings from public job boards and employer career pages once a day and links to
         the original posting. The postings, their text and their conditions belong to the employers and the sites that
         publish them.
       </p>
@@ -68,7 +68,7 @@ export default function ImprintPage() {
       <h1 className="text-[44px] leading-[0.96] font-semibold tracking-[-0.05em] sm:text-[56px]">
         Who runs <span className="font-serif text-[1.12em] font-normal tracking-[-0.02em] text-orange-text">this</span> board.
       </h1>
-      <p className="mt-4 max-w-md text-[17px] leading-snug text-muted">dresden/jobs is a free, non-commercial job board.</p>
+      <p className="mt-4 max-w-md text-[17px] leading-snug text-muted">internstack is a free, non-commercial job board.</p>
       {LEGAL_PLACEHOLDERS && (
         <p role="note" className="mt-6 border-l-2 border-rule pl-3 text-sm text-muted">
           Draft: the contact details below are placeholders and will be filled in before launch.

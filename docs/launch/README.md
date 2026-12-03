@@ -6,11 +6,11 @@ Goal for the first two weeks: **50 students who come back at least twice**, and 
 
 | Board | Link |
 |---|---|
-| Dresden | https://dresden-jobs.vercel.app/ |
-| Leipzig | https://dresden-jobs.vercel.app/leipzig/ |
-| Chemnitz | https://dresden-jobs.vercel.app/chemnitz/ |
-| Berlin | https://dresden-jobs.vercel.app/berlin/ |
-| Remote | https://dresden-jobs.vercel.app/remote/ |
+| Dresden | https://internstack.vercel.app/ |
+| Leipzig | https://internstack.vercel.app/leipzig/ |
+| Chemnitz | https://internstack.vercel.app/chemnitz/ |
+| Berlin | https://internstack.vercel.app/berlin/ |
+| Remote | https://internstack.vercel.app/remote/ |
 
 Every link shows a preview card (image, title, description) in WhatsApp, Discord, Telegram and LinkedIn. Always share the city link, not the home page: a Berlin student who lands on "made in Dresden" leaves.
 
@@ -87,13 +87,13 @@ Replace `[Name]` and pick the city link. Keep the personal first line: it's what
 >
 > No account, no ads, no cookies. Filters for "up to 20 h/week" and "German B2 is enough", and an application tracker.
 >
-> 👉 https://dresden-jobs.vercel.app
+> 👉 https://internstack.vercel.app
 >
 > If you're a student, I'd love your feedback. If you hire Werkstudents, tell me where you post your roles so I can include them.
 
 ## Posters
 
-`posters-a4.pdf` has one A4 page per city (Dresden, Leipzig, Chemnitz, Berlin) with a QR code to that city's board; the PNGs are the same pages one by one. Print in colour or black and white (the QR code works either way). Ask before hanging them in faculty buildings or the Mensa.
+`posters-a4.pdf` has one A4 page per city (Dresden, Leipzig, Chemnitz, Berlin) with a QR code to that city's board; the PNGs are the same pages one by one. Print in colour or black and white (the QR code works either way). Ask before hanging them in faculty buildings or the Mensa. **Needs a reprint:** they still show the old name dresden/jobs and QR codes to dresden-jobs.vercel.app (those links keep working: the old address forwards to internstack.vercel.app with saved jobs).
 
 ## How to tell if it's working
 

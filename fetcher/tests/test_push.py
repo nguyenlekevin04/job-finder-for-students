@@ -50,7 +50,7 @@ def test_only_new_jobs_and_at_most_once_a_day(monkeypatch):
     assert store.sent_to == ["fresh"]
     endpoint, payload = payloads[0]
     assert payload["title"] == "1 new student job in Berlin"
-    assert payload["url"].startswith("https://dresden-jobs.vercel.app/berlin/?") and "new=1" in payload["url"]
+    assert payload["url"].startswith("https://internstack.vercel.app/berlin/?") and "new=1" in payload["url"]
 
 
 def test_gone_subscriptions_are_removed_and_errors_counted(monkeypatch):
@@ -71,7 +71,7 @@ def test_message_wording():
     m = push.message([job(str(i)) for i in range(5)], sub("x", board="remote", types=["thesis"], fields=["ai"]))
     assert m["title"] == "5 new thesis jobs remote"
     assert m["body"].endswith("…")
-    assert "type=thesis" in m["url"] and "field=ai" in m["url"] and m["url"].startswith("https://dresden-jobs.vercel.app/remote/")
+    assert "type=thesis" in m["url"] and "field=ai" in m["url"] and m["url"].startswith("https://internstack.vercel.app/remote/")
 
 
 def test_one_broken_subscription_never_stops_the_others(monkeypatch):
@@ -106,3 +106,16 @@ def test_a_multi_city_job_is_on_each_of_its_boards():
     assert on_board(job, "leipzig") and on_board(job, "berlin") and not on_board(job, "dresden")
     assert on_board({"city": "dresden"}, "dresden")  # saved before cities existed
     assert not on_board({"city": "", "cities": [], "remote": True}, "berlin")
+
+
+def test_global_board():
+    from fetcher.push import message, on_board
+    job = {"city": "dresden", "cities": ["dresden", "global"], "remote": False, "title": "Intern"}
+    assert on_board(job, "global") and on_board(job, "dresden") and not on_board(job, "berlin")
+    assert message([job], {"board": "global"})["title"] == "1 new student job at global companies"
+
+
+def test_all_board_has_every_job():
+    from fetcher.push import board_url, on_board
+    assert on_board({"city": "berlin"}, "all") and on_board({"city": "", "cities": [], "remote": True}, "all")
+    assert board_url({"board": "all"}).startswith("https://internstack.vercel.app/all/?")

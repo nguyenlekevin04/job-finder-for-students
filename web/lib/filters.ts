@@ -1,12 +1,12 @@
 import { isNew, localDay } from "./format";
 import { search, titleMatches, type SearchIndex } from "./search";
 export { makeIndex } from "./search";
-import { ALL_FIELDS, ALL_TYPES, BOARDS, type Board, type City, type Field, type Job, type JobType } from "./types";
+import { ALL_FIELDS, ALL_TYPES, BOARD_LABELS, BOARDS, type Board, type Field, type Job, type JobType, type Place } from "./types";
 
 export type Sort = "newest" | "company";
 
 export interface Filters {
-  city: Board; // a city's board (only jobs there) or "remote" (only remote jobs)
+  city: Board; // a city's board (only jobs there), "global" (global companies), "remote" (only remote jobs) or "all"
   q: string;
   types: JobType[];
   fields: Field[];
@@ -55,6 +55,16 @@ function day(v: string | null): string | null {
 /** The page of a board: "/" for Dresden, "/berlin/" etc. for the others. */
 export function boardPath(board: Board): string {
   return board === "dresden" ? "/" : `/${board}/`;
+}
+
+/** "in Berlin", "at global companies", "remote" or "in all locations", for titles and shared text. */
+export function boardWhere(board: Board): string {
+  return board === "remote" ? "remote" : board === "global" ? "at global companies" : `in ${board === "all" ? "all locations" : BOARD_LABELS[board]}`;
+}
+
+/** "Student tech jobs in Berlin": a board page's title. */
+export function boardTitle(board: Board): string {
+  return board === "remote" ? "Remote student tech jobs" : board === "all" ? "All student tech jobs" : `Student tech jobs ${boardWhere(board)}`;
 }
 
 // `home` is the board the page itself shows (/berlin/ = berlin); a ?city= in the URL wins over it.
@@ -111,14 +121,14 @@ export function jobDate(job: Job): string {
   return job.postedAt ?? job.firstSeen;
 }
 
-/** The boards of a non-remote job: every city it names (data saved before `cities` has only `city`). */
-export function jobCities(job: Job): City[] {
-  return job.cities?.length ? job.cities : [(job.city || "dresden") as City];
+/** The boards of a non-remote job: every city it names, and "global" (data saved before `cities` has only `city`). */
+export function jobCities(job: Job): Place[] {
+  return job.cities?.length ? job.cities : [(job.city || "dresden") as Place];
 }
 
-/** On this board: a job open in this city (also when it names others), or on "remote" only remote jobs. */
+/** On this board: a job open in this city or at a global company (also when it names others), on "remote" only remote jobs, on "all" every job. */
 export function inCity(job: Job, board: Board): boolean {
-  return board === "remote" ? job.remote : !job.remote && jobCities(job).includes(board as City);
+  return board === "all" || (board === "remote" ? job.remote : !job.remote && jobCities(job).includes(board));
 }
 
 /** The posting says German B1–B2 is enough, or that no German is needed. */

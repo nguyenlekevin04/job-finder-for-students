@@ -2,6 +2,30 @@
 
 Results of `/hackerattack` runs (Kevin, `.claude/agents/kevin.md`). Newest first. Each entry: scope, findings with severity and status, and what held.
 
+## 2026-12-03: attack #6, global companies + internstack rename
+
+**Scope:** `git log origin/main..HEAD` on `feat/global-companies`: `web/lib/legacyHost.ts` (forward + `dsj:` import), Workday/Amazon/Infineon/SmartRecruiters global sources, `fetcher/regions.py`, `global`/`all` boards, company chips, `subscribe_push` boards, CSP after the rename. Local build + a Node harness of the exact `moveScript`; production only read with GET.
+
+**Verdict:** no exploitable bug in the code. The risk is the domains the import trusts.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | High (blocks merge until checked) | `https://internstack.vercel.app/` answered `404 x-vercel-error: DEPLOYMENT_NOT_FOUND` on 2026-12-03. If that name isn't already attached to our Vercel project, anyone can claim it, and after the merge both old origins send every returning visitor's whole `dsj:` localStorage (bookmarks, application statuses, saved searches) to it in the URL hash | Open: attach the domain to our project and check that it serves our build before merging |
+| 2 | Medium | The import trusts any page whose `document.referrer` starts with an old origin, and accepts bookmarks with links to **any** https host. If `dresden-student-jobs.onrender.com` or `dresden-jobs.vercel.app` is released while the import is still live, whoever claims the name can plant phishing "Apply" links, saved searches and hidden jobs in a visitor's storage with one link | Accepted, documented (docs/architecture.md, `legacyHost.ts`): both old names stay attached to our accounts until the import is removed (planned after 2027-03-31); never release either name while the import is live |
+| 3 | Low | Company chips on `/all/` list every company with no cap, including free text from aggregators (lookalike names, bidi control characters). `regions.place()` passes U+202E and has no length cap on the city part | Fixed: `clean_text` and `main.one_line` drop U+202A–202E and U+2066–2069 from titles, companies and locations; locations are capped at 200 characters (`MAX_LOCATION`); the chips show the 20 largest companies |
+
+**Tried and held:**
+- **Referrer gate:** an empty referrer and a lookalike (`https://dresden-jobs.vercel.app.evil.com/`) imported nothing.
+- **Import filters:** the theme `<img>`, non-`dsj:` keys, `javascript:` bookmark links and `__proto__` were rejected. Existing keys and bookmarks were never overwritten.
+- **Forward target:** the forward keeps the fixed new origin with the path appended, so it can't be used as an open redirect.
+- **Links:** `safe_link` rejected `javascript:`/`data:` URLs and the `host.evil.com`, `@evil` and `\\@` tricks for the new Workday and Amazon hosts.
+- **CSP:** every exported page has hash-only `script-src`, including the `moveScript` hash. No unhashed inline script and no `unsafe-inline`.
+- **`subscribe_push`:** the board list is a fixed allow-list with a matching table check, and `on_board` handles `all`/`global`. Company chips send only the event name `company_chip`.
+
+**Not tested:** who owns the Vercel/Render names (needs account access), real-browser referrer behaviour, the production DB (`subscribe_push` change not applied yet).
+
+**Cleanup:** none, no writes sent.
+
 ## 2026-11-17: attack #5, production-only sprint
 
 **Scope:** `git log origin/main..HEAD` (2 commits): first-visit setup (`Welcome.tsx`), install offer (`install.ts`, `InstallOffer.tsx`), `prefs.ts` localStorage flags, the fair-pay guide (`/guide/#pay`), `net.py` backoff + JSON retry, `store.last_status()` and the one-off-failure alarm change (`health_problems`). Plus the open items from attack #4 (anon writes, `net.py` size cap). Production attacked read-only; anon writes attempted and expected to be refused.

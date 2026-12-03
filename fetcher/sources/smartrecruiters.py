@@ -1,10 +1,10 @@
-"""Employers on SmartRecruiters (public postings API): Delivery Hero and Vattenfall in Berlin,
-SAP in Dresden and Berlin (SAP moved its careers site to SmartRecruiters in 2026).
+"""Employers on SmartRecruiters (public postings API): Delivery Hero and Vattenfall in Berlin, and
+SAP everywhere in Europe and Asia for the "Global companies" board (SAP moved its careers site to
+SmartRecruiters in 2026; its Dresden and Berlin jobs also show on those city boards).
 
-Same API as the Bosch source, filtered to each company's board cities. The list has no descriptions, so the
-full posting is fetched only for titles that look like student jobs. Each company's
-list per city must fit in one page, or the source fails (a cut-off list would make the
-missing postings count as closed).
+Same API as the Bosch source. The list has no descriptions, so the full posting is fetched only
+for titles that look like student jobs. Each Berlin company's list must fit in one page, or the
+source fails (a cut-off list would make the missing postings count as closed).
 """
 from __future__ import annotations
 
@@ -13,20 +13,27 @@ import time
 from fetcher.classify import is_student_title
 from fetcher.models import CITIES, Job
 from fetcher.net import get_json, to_day
-from fetcher.sources.bosch import _label, parse_detail
+from fetcher.regions import board_cities, places
+from fetcher.sources.bosch import FEED_SLACK, _label, is_last_page, parse_detail
 
 NAME = "SmartRecruiters"
 
 API = "https://api.smartrecruiters.com/v1/companies/{company}/postings"
 SITE = "https://jobs.smartrecruiters.com/{company}/{id}"
 PAGE = 100
+GLOBAL_MAX_PAGES = 25  # SAP: about 1,300 postings worldwide (2026-12)
 
 # SmartRecruiters company id -> (name as students know it, board cities to read).
 COMPANIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "DeliveryHero": ("Delivery Hero", ("berlin",)),
     "Vattenfall": ("Vattenfall", ("berlin",)),
-    "SAPITBusinessSysteme": ("SAP", ("dresden", "berlin")),
 }
+# Global companies: every posting is read, and those in Europe or Asia kept.
+GLOBAL = {"SAPITBusinessSysteme": "SAP"}
+
+
+def _tags(p: dict) -> str:
+    return " ".join(filter(None, [_label(p.get("experienceLevel")), _label(p.get("function"))]))
 
 
 def parse_list(data: dict, company_id: str, company: str, city: str = "berlin") -> list[Job]:
@@ -44,9 +51,51 @@ def parse_list(data: dict, company_id: str, company: str, city: str = "berlin") 
             location=CITIES[city],
             city=city,
             posted_at=to_day(p.get("releasedDate")),
-            tags=" ".join(filter(None, [_label(p.get("experienceLevel")), _label(p.get("function"))])),
+            tags=_tags(p),
         ))
     return jobs
+
+
+def parse_global(data: dict, company_id: str, company: str) -> list[Job]:
+    """Postings in an allowlisted country (the API states it as an ISO code), at their real place."""
+    jobs = []
+    for p in data.get("content") or []:
+        loc = p.get("location") or {}
+        found = places([loc.get("fullLocation") or loc.get("city") or ""], loc.get("country") or "")
+        if not (p.get("id") and p.get("name") and found):
+            continue
+        city, cities = board_cities(found)
+        jobs.append(Job(
+            source=NAME,
+            source_id=f"{company_id}:{p['id']}",
+            title=p["name"].strip(),
+            company=company,
+            url=SITE.format(company=company_id, id=p["id"]),
+            location=found[0],
+            city=city,
+            cities=cities,
+            posted_at=to_day(p.get("releasedDate")),
+            tags=_tags(p),
+        ))
+    return jobs
+
+
+def read_all(company_id: str) -> dict:
+    """Every page of a company's postings, as one reply. Raises when the list looks cut off."""
+    content: list[dict] = []
+    total = 0
+    for page in range(GLOBAL_MAX_PAGES):
+        data = get_json(API.format(company=company_id), params={"limit": PAGE, "offset": page * PAGE})
+        total = total or data.get("totalFound") or 0
+        content += data.get("content") or []
+        if is_last_page(data, page):
+            break
+        time.sleep(0.3)
+    else:  # a cut-off list would make the missing postings count as closed
+        raise RuntimeError(f"{NAME}: {company_id} has more than {GLOBAL_MAX_PAGES * PAGE} postings; raise GLOBAL_MAX_PAGES")
+    if total and len(content) < min(total, GLOBAL_MAX_PAGES * PAGE) - FEED_SLACK:
+        raise RuntimeError(f"{NAME}: {company_id} feed ended early: got {len(content)} of {total}")
+    return {"content": content}
 
 
 def fetch() -> list[Job]:
@@ -58,6 +107,8 @@ def fetch() -> list[Job]:
                 raise RuntimeError(f"{NAME}: {company} has more than {PAGE} postings in {CITIES[city]}; add paging")
             jobs.extend(parse_list(data, company_id, company, city))
             time.sleep(0.3)
+    for company_id, company in GLOBAL.items():
+        jobs.extend(parse_global(read_all(company_id), company_id, company))
     for job in jobs:
         if is_student_title(f"{job.title} {job.tags}"):
             company_id, posting = job.source_id.split(":", 1)

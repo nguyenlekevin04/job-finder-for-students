@@ -17,7 +17,7 @@ Read `CLAUDE.md` first, especially the "Design tokens" note. Then read the compo
 
 ## The design language (keep it)
 
-The site is `dresden/jobs`, a warm, editorial job board for students:
+The site is `internstack`, a warm, editorial job board for students:
 - Off-white paper background with faint grain; a soft neutral gray dark mode.
 - One family, Schibsted Grotesk, set big and tight for headlines. Instrument Serif italic is used for one accent word only (e.g. "Dresden.", "saved", "works").
 - Near-black buttons with 10px radius. Orange is a highlight only (the slash in the logo, underlines on active filters, "New" text, the saved star). The sage "ticket" card is for fresh jobs.

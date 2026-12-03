@@ -14,7 +14,7 @@ How the team works:
 
 ## The product
 
-`dresden/jobs` helps students in AI, ML, computer science and related fields find student jobs around Dresden and fully remote in Germany. It covers Werkstudent jobs, internships and thesis topics. HiWi posts are excluded on purpose.
+`internstack` helps students in AI, ML, computer science and related fields find student jobs around Dresden and fully remote in Germany. It covers Werkstudent jobs, internships and thesis topics. HiWi posts are excluded on purpose.
 
 The site is in English. Jobs are collected daily from:
 - the Arbeitsagentur and Arbeitnow job APIs

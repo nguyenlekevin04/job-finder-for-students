@@ -84,7 +84,7 @@ create table if not exists public.push_subscriptions (
   endpoint   text primary key,             -- the browser's push URL; secret, only its owner knows it
   p256dh     text not null,
   auth       text not null,
-  board      text not null check (board in ('dresden', 'leipzig', 'chemnitz', 'berlin', 'remote')),
+  board      text not null,
   types      text[] not null default '{}',
   fields     text[] not null default '{}',
   created_at timestamptz not null default now(),
@@ -93,6 +93,10 @@ create table if not exists public.push_subscriptions (
 -- A sign-up counts only once a real "Alerts are on" push reached it (fetcher/push.py), so fake
 -- sign-ups can't fill the table: unconfirmed rows have their own small cap and are gone within a day.
 alter table public.push_subscriptions add column if not exists confirmed boolean not null default false;
+-- The allowed boards (web/lib/types.ts BOARDS). Replaced on every run, so a new board only needs this line.
+alter table public.push_subscriptions drop constraint if exists push_subscriptions_board_check;
+alter table public.push_subscriptions add constraint push_subscriptions_board_check
+  check (board in ('all', 'dresden', 'leipzig', 'chemnitz', 'berlin', 'global', 'remote'));
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from anon, authenticated;
 grant all on public.push_subscriptions to service_role;
@@ -112,7 +116,7 @@ begin
   if p_p256dh !~ '^[A-Za-z0-9_-]{80,100}$' or p_auth !~ '^[A-Za-z0-9_-]{16,32}$' then
     raise exception 'invalid keys';
   end if;
-  if p_board not in ('dresden', 'leipzig', 'chemnitz', 'berlin', 'remote') then raise exception 'invalid board'; end if;
+  if p_board not in ('all', 'dresden', 'leipzig', 'chemnitz', 'berlin', 'global', 'remote') then raise exception 'invalid board'; end if;
   if cardinality(coalesce(p_types, '{}')) > 3 or cardinality(coalesce(p_fields, '{}')) > 6 then raise exception 'too many filters'; end if;
   if not (coalesce(p_types, '{}') <@ array['werkstudent', 'internship', 'thesis']) then raise exception 'invalid types'; end if;
   if not (coalesce(p_fields, '{}') <@ array['ai', 'data', 'software', 'hardware', 'business', 'other']) then raise exception 'invalid fields'; end if;

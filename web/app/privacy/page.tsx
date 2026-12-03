@@ -9,7 +9,7 @@ import { LEGAL_PLACEHOLDERS, OPERATOR } from "@/lib/legal";
 // and the legal basis for transfers outside the EU (Data Privacy Framework / SCCs).
 
 export const metadata: Metadata = {
-  title: "Privacy", // layout template adds " · dresden/jobs"
+  title: "Privacy", // layout template adds " · internstack"
   // Keep the operator's name and address out of search results; the page stays reachable from the footer.
   robots: { index: false, follow: true },
 };
@@ -112,7 +112,7 @@ const SECTIONS: [string, React.ReactNode][] = [
               To learn which parts of the board help students, we count visits with Umami (Umami Software, Inc., USA), a
               cookieless analytics service. It counts which pages are opened, the referring site, the browser and operating
               system, device type, screen size, language and approximate location (country, region, city), which filters are turned on (for example “Werkstudent” or “Up to 20 h/week”, never what you
-              type into search) and clicks on the Apply button with the job board the link goes to, that a search was saved (not which one) that a deadline was added to a calendar, clicks on the feedback and report links, that alerts were turned on, clicks on “Read in English”, that this week’s jobs were copied or shared (not which ones), that a job was hidden (not which one), that the “All jobs at …” filter was used (not for which company) that a suggestion under a short list was used (not which one), whether the 3-step setup was finished or skipped (not your answers) and that the home-screen offer was used.
+              type into search) and clicks on the Apply button with the job board the link goes to, that a search was saved (not which one) that a deadline was added to a calendar, clicks on the feedback and report links, that alerts were turned on, clicks on “Read in English”, that this week’s jobs were copied or shared (not which ones), that a job was hidden (not which one), that the “All jobs at …” filter or a company chip on the Global companies board was used (not for which company) that a suggestion under a short list was used (not which one), whether the 3-step setup was finished or skipped (not your answers) and that the home-screen offer was used.
             </p>
             <p>
               Umami sets no cookies and stores nothing in your browser. It doesn’t store your IP address; it only uses it,

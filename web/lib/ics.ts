@@ -18,9 +18,9 @@ export function deadlineIcs(job: Job, now = new Date()): string | null {
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//dresden-jobs//deadline//EN",
+    "PRODID:-//internstack//deadline//EN",
     "BEGIN:VEVENT",
-    `UID:${job.id}-deadline@dresden-jobs`,
+    `UID:${job.id}-deadline@internstack`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${day(job.deadline)}`,
     `DTEND;VALUE=DATE:${day(nextDay(job.deadline))}`,

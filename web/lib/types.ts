@@ -29,18 +29,25 @@ export interface Job {
   payAmount?: number | null; // EUR, as stated
   payUnit?: "hour" | "month" | null;
   germanLevel?: GermanLevel | null; // as the posting states it; null = not stated
-  city?: City | ""; // "" for remote-only postings; missing in data saved before cities = Dresden
-  cities?: City[]; // every board city the job names; empty/missing = just `city`
+  city?: Place | ""; // "" for remote-only postings; missing in data saved before cities = Dresden
+  cities?: Place[]; // every board the job is on (cities and "global"); empty/missing = just `city`
 }
 
 export const CITIES = ["dresden", "leipzig", "chemnitz", "berlin"] as const;
 export type City = (typeof CITIES)[number];
 export const CITY_LABELS: Record<City, string> = { dresden: "Dresden", leipzig: "Leipzig", chemnitz: "Chemnitz", berlin: "Berlin" };
 
-/** The boards a student can pick: one per city, plus remote jobs on their own. */
-export const BOARDS = [...CITIES, "remote"] as const;
+/** The boards a student can pick: every job, one per city, global tech companies in Europe and Asia, and remote jobs. */
+export const BOARDS = ["all", ...CITIES, "global", "remote"] as const;
 export type Board = (typeof BOARDS)[number];
-export const BOARD_LABELS: Record<Board, string> = { ...CITY_LABELS, remote: "Remote" };
+/** A board a job names in `cities`; remote jobs are on "remote" through `remote`, and every job is on "all". */
+export type Place = Exclude<Board, "remote" | "all">;
+export const BOARD_LABELS: Record<Board, string> = {
+  all: "All locations",
+  ...CITY_LABELS,
+  global: "Global companies",
+  remote: "Remote",
+};
 
 /** "none" = no German needed, "basic" = B1–B2, "fluent" = C1 or better. */
 export type GermanLevel = "none" | "basic" | "fluent";
@@ -52,6 +59,8 @@ export const GERMAN_LABELS: Record<GermanLevel, string> = {
 
 /** Job boards that list other companies' jobs; every other source is the employer itself. */
 export const AGGREGATORS = ["Arbeitsagentur", "Arbeitnow"];
+/** Applicant-tracking systems that host employers' own job pages: their links lead to the employer. */
+export const ATS = ["Greenhouse", "SmartRecruiters"];
 
 export interface SourceStatus {
   ok: boolean;

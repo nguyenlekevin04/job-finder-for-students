@@ -1,6 +1,6 @@
 # Architecture
 
-dresden/jobs is a job board for student roles (Werkstudent, internship, thesis) in AI, data and computer science around Dresden. This document describes how the system is built and why. For day-to-day commands see `CLAUDE.md`; for the team process see `docs/workflow.md`.
+internstack is a job board for student roles (Werkstudent, internship, thesis) in AI, data and computer science around Dresden. This document describes how the system is built and why. For day-to-day commands see `CLAUDE.md`; for the team process see `docs/workflow.md`.
 
 Last updated: 2026-10-30 (after sprint 3).
 
@@ -11,7 +11,7 @@ Architecture style in one line: a **3-tier** system (static site → read-only R
 ```mermaid
 flowchart LR
   subgraph Sources["Job sources (third party)"]
-    E["Employers & institutes<br/>Infineon, GlobalFoundries, Bosch, Amazon,<br/>Fraunhofer, HZDR, TU Dresden"]
+    E["Employers & institutes<br/>Infineon, GlobalFoundries, Bosch, Amazon, SAP,<br/>NVIDIA, Intel, Micron, Samsung,<br/>Fraunhofer, HZDR, TU Dresden"]
     A["Aggregators<br/>Arbeitsagentur, Arbeitnow"]
   end
   subgraph GH["GitHub Actions"]
@@ -22,10 +22,10 @@ flowchart LR
     P[("production<br/>jobs, fetch_runs")]
   end
   subgraph V["Vercel (static CDN)"]
-    PROD["dresden-jobs.vercel.app<br/>(main)"]
+    PROD["internstack.vercel.app<br/>(main)"]
     PREV["PR previews, not part of the flow<br/>(login, noindex)"]
   end
-  R["Render (legacy)<br/>forwards to Vercel"]
+  R["Render, dresden-jobs.vercel.app (legacy)<br/>forward to internstack.vercel.app"]
   U(("Student's browser"))
 
   E & A --> F
@@ -48,7 +48,7 @@ Three properties define the design:
 | Database | Supabase (`supabase/schema.sql`) | Two tables, RLS: anyone reads, only the service role writes |
 | Website | `web/` (Next.js 16 static export) | Board, filters, saved jobs, legal pages; all client-side |
 | CI/CD | `.github/workflows/`, Vercel Git integration | Tests on every PR; daily fetch; deploys on push |
-| Legacy forward | `render.yaml`, `web/lib/legacyHost.ts` | Old Render address forwards to Vercel, carrying bookmarks (remove after 2027-01-31) |
+| Legacy forward | `render.yaml`, `web/lib/legacyHost.ts` | Old addresses (Render, dresden-jobs.vercel.app) forward to internstack.vercel.app, carrying every `dsj:` key (remove after 2027-03-31). **The import trusts referrers from both old names: `dresden-jobs.vercel.app` and `dresden-student-jobs.onrender.com` must stay attached to our accounts until the import code is removed; never release either name before that** (docs/security.md, attack #6) |
 
 ### 2.1 Fetcher pipeline (`fetcher/main.py`)
 
@@ -88,7 +88,7 @@ flowchart LR
 
 - **Static export** (`output: "export"`, `trailingSlash: true`). No server features: no route handlers, server actions, rewrites or image optimisation.
 - **Data:** `useJobs` loads the job list and the latest `fetch_runs` row once per page load and caches it module-wide. `NEXT_PUBLIC_*` values are inlined at build time, so a changed setting needs a redeploy.
-- **State lives in the URL** (`lib/filters.ts`): the board in the path (`/berlin/`, `/remote/`; old `city` links redirect), `q` (search), `type`, `field`, `en` (English-friendly), `de` (German B2 is enough), `new` (fresh this week), `hours`, `since`, `sort`, `company` (one employer) and the open job (`job`). Component state is the source of truth and is mirrored to the URL after 250 ms.
+- **State lives in the URL** (`lib/filters.ts`): the board in the path (`/berlin/`, `/global/`, `/remote/`, `/all/` = every job; old `city` links redirect), `q` (search), `type`, `field`, `en` (English-friendly), `de` (German B2 is enough), `new` (fresh this week), `hours`, `since`, `sort`, `company` (one employer) and the open job (`job`). Component state is the source of truth and is mirrored to the URL after 250 ms.
 - **State in the browser only** (no accounts, no cookies): bookmarks (`dsj:bookmarks:v1`, whole job objects so closed jobs still show), application status (`dsj:applications:v1`), saved searches (`dsj:searches:v1`), hidden jobs (`dsj:hidden:v1`), theme (`dsj:theme`), last visit (`dsj:lastVisit`: newest job seen and visit times; a new visit starts after 30 minutes without a page load).
 - **Design system:** CSS variables in `app/globals.css` exposed as Tailwind tokens; dark mode via a `.dark` class set before paint.
 - **Usage counts** (`lib/analytics.ts`): Umami Cloud, cookieless, tracker served from our own pinned copy, loaded only when `NEXT_PUBLIC_UMAMI_WEBSITE_ID` is set at build time (Vercel Production only, so PR previews and local builds send nothing). Page views without query strings or hashes, Do Not Track respected. Events: `filter` (which filter was turned on, via `filterEvents()`; a search counts as `search`, never its text) and `apply` (the link's source). No job ids or free text are ever sent.
@@ -109,8 +109,8 @@ flowchart LR
 | `links` | JSON list of `{source, url}`; the first is "Apply now" |
 | `snippet` | up to 700 characters of the description |
 | `hours_min`, `hours_max`, `pay_amount`, `pay_unit` | only when the posting states them |
-| `city` | the board's city (`dresden`, `leipzig`, `chemnitz`, `berlin`); empty for remote-only postings |
-| `cities` | every board city the job names, primary first (a job open in Leipzig and Berlin is on both boards); empty in rows saved before 2026-11-06, which means just `city` |
+| `city` | the board's city (`dresden`, `leipzig`, `chemnitz`, `berlin`), `global` for a global company's job outside those cities; empty for remote-only postings |
+| `cities` | every board the job is on, primary first (a job open in Leipzig and Berlin is on both boards; a global company's Dresden job has `dresden` and `global`); empty in rows saved before 2026-11-06, which means just `city` |
 | `german_level` | `none` / `basic` (B1–B2) / `fluent` (C1+), only when the posting states it (`terms.extract_german`) |
 
 **`fetch_runs`**: one row per daily run with the job count and per-source status (`ok`, `count`, `error`, `skipped`, `rejected`, `links: {open, closed, unknown, moved}`). It is public, so errors pass through `redact()`, which strips URL query strings.
@@ -142,7 +142,7 @@ Every link of every job gets a state, then every job a verdict.
 | | Development | Production |
 |---|---|---|
 | Code | feature branch | `main` branch |
-| Site | `npm run dev` / local build | dresden-jobs.vercel.app |
+| Site | `npm run dev` / local build | internstack.vercel.app |
 | Database | `web/public/jobs.json` (or the project in `web/.env.local`) | production Supabase |
 | Who writes data | developer's local fetch (never production) | **only** the scheduled/dispatched Action with `ALLOW_PRODUCTION_WRITE=1` |
 

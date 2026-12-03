@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from fetcher.models import Job
+from fetcher.models import CITIES, Job
 
 # ---------------------------------------------------------------- job type --
 # Order matters only for picking the primary type when several match.
@@ -26,7 +26,7 @@ TYPE_PATTERNS: dict[str, re.Pattern] = {
 
 # Postings that are never what we want, even if a type keyword appears.
 EXCLUDE = re.compile(
-    r"\bausbildung\b|auszubildende|\bazubi|duales? studium|dualer student|schüler|\bpupils?\b"
+    r"\bausbildung\w*|auszubildende|\bazubi|duales? studium|dualer student|schüler|\bpupils?\b"
     r"|doktorand|\bph\.? ?d\b|postdoc|professur|\bsenior\b|\bteam ?lead|gruppenleit|abteilungsleit"
     # HiWi posts are excluded on purpose (user requirement), also "HiWi mit anschließender Abschlussarbeit".
     r"|studentische[rn]? hilfskr|wissenschaftliche[rn]? hilfskr|\bhiwis?\b"
@@ -129,7 +129,7 @@ MIN_AI_DESC_HITS = 2  # description-only evidence for AI/ML needs this many dist
 # "vorausschauende Wartung" is a data/ML topic, not hands-on work, so it stays in.
 HANDS_ON_TITLE = re.compile(
     r"instandhalt|(?<!vorausschauenden )(?<!vorausschauende )wartung|reparatur|\brepair|(?<!predictive[ -])maintenance|servicetechni|mechatroniker|\btechniker|technician"
-    r"|kalibrier|calibration|facility|gebäude(technik|management)|technische ausrüstung|\btga\b",
+    r"|kalibrier|calibration|facilit(y|ies)|gebäude(technik|management)|technische ausrüstung|\btga\b",
     re.I)
 
 # Phrases that look techy but aren't (removed before matching).
@@ -241,10 +241,15 @@ def is_student_title(title: str) -> bool:
 
 
 def classify(job: Job) -> dict | None:
+    # Global companies' jobs outside our cities: their descriptions are long marketing text
+    # ("powering the AI era"), so only title and tags count, and the company's own name in a title
+    # ("SAP iXp Intern - Sales") is no skill. Their jobs in a board city keep the city boards' rules.
+    is_global = "global" in job.cities and not set(job.cities) & set(CITIES)
+    title = re.sub(rf"\b{re.escape(job.company)}\b", " ", job.title, flags=re.I) if is_global else job.title
     # Title + reliable short context. Tags can't make a clearly non-tech title tech
     # (aggregator categories like "AI" on a climate-consulting role).
-    non_tech = bool(NON_TECH_TAG_BLOCK.search(job.title)) and not _fields(job.title)
-    strong = job.title if non_tech else f"{job.title} {job.tags}"
+    non_tech = bool(NON_TECH_TAG_BLOCK.search(job.title)) and not _fields(title)
+    strong = title if non_tech else f"{title} {job.tags}"
 
     if EXCLUDE.search(job.title):
         return None
@@ -267,12 +272,12 @@ def classify(job: Job) -> dict | None:
     # Field: title/tags are enough. Free text alone needs several distinct tech
     # terms, and can't rescue a title that is clearly a non-tech role.
     fields = _fields(strong)
-    if (not fields and not NON_TECH_TITLE.search(job.title)
+    if (not fields and not is_global and not NON_TECH_TITLE.search(job.title)
             and _field_hits(job.description) >= MIN_DESC_HITS):
         fields = _desc_fields(job.description)
     if not fields:
         return None
-    if HANDS_ON_TITLE.search(job.title) and not (_fields(job.title) & {"ai", "data", "software"}):
+    if HANDS_ON_TITLE.search(job.title) and not (_fields(title) & {"ai", "data", "software"}):
         return None
 
     order = list(FIELD_LABELS)

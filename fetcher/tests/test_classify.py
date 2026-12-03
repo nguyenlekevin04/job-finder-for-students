@@ -293,3 +293,41 @@ def test_manufacturing_process_tag_is_not_business_it():
     j = job("Werkstudent Entwicklung, experimentelle Validierung eines Schnelltests",
             tags="Fachwirt/in - Fertigungs- und Prozessmanagement")
     assert classify(j) is None
+
+
+MARKETING = ("Micron and NVIDIA power the AI era: machine learning, deep learning, data analytics, cloud software, "
+             "Python and embedded firmware run through everything we do.")
+
+
+def global_job(title, company, description=MARKETING):
+    return Job(source=company, source_id="1", title=title, company=company, url="https://x",
+               description=description, city="global", cities=["global"])
+
+
+@pytest.mark.parametrize("title, company", [  # kept by marketing descriptions in the live run of 2026-12-03
+    ("Intern - Facilities Mechanical Engineering", "Micron"),
+    ("Intern - F10 HVM Photo PEE", "Micron"),
+    ("Process Improvement Specialist Intern - 2027", "Amazon"),
+    ("Werkstudent (w/m/d) – SAP Discovery Showroom Event & Tour Support", "SAP"),
+    ("Werkstudent – Support Ausbildungsteam (w/m/div)", "Infineon"),  # also EXCLUDE: Ausbildung… compounds
+    ("SAP iXp Intern - People & Culture Business Partner", "SAP"),  # "SAP" is the employer, not the skill
+])
+def test_global_companies_need_tech_in_title_or_tags(title, company):
+    assert classify(global_job(title, company)) is None
+
+
+def test_global_companies_keep_tech_titles_and_city_boards_keep_description_evidence():
+    assert classify(global_job("SAP Labs iXp Intern - Software Developer", "SAP"))["fields"] == ["software"]
+    assert classify(global_job("Intern – Yield Analysis & AI", "Micron"))["fields"] == ["ai"]
+    # The same description still counts for a city-board posting, also when it is a global company's.
+    assert classify(job("Werkstudent Fertigungssteuerung", description=MARKETING)) is not None
+    dresden = global_job("Werkstudent Fertigungssteuerung", "Infineon")
+    dresden.city, dresden.cities = "dresden", ["dresden", "global"]
+    assert classify(dresden) is not None
+    assert classify(job("Werkstudent – Support Ausbildungsteam (w/m/div)", description=MARKETING)) is None
+
+
+def test_facilities_is_hands_on_work():
+    assert classify(job("Intern - Facilities Mechanical Engineering", tags="Elektrotechnik")) is None
+    assert classify(job("Intern - Electrical Engineering", tags="Elektrotechnik")) is not None
+    assert classify(job("Intern, Facilities AI Engineering"))["fields"] == ["ai"]

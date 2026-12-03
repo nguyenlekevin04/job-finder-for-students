@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 
 import requests
 
-USER_AGENT = "Mozilla/5.0 (compatible; DresdenStudentJobs/1.0) python-requests"
+USER_AGENT = "Mozilla/5.0 (compatible; internstack/1.0) python-requests"
 
 _session = requests.Session()
 # Ask for gzip only: some servers (amazon.jobs) answer requests' default "zstd" offer
@@ -66,7 +66,7 @@ def _read_capped(res: requests.Response, deadline: float) -> None:
 
 BUSY = {429, 502, 503, 504}  # "too many requests" or a gateway hiccup: worth a longer pause
 BUSY_WAIT_MAX = 15.0  # one pause at most
-BUSY_BUDGET = 180.0  # all long pauses of one run together: a throttling site can't stall the 20-min Action
+BUSY_BUDGET = 180.0  # all long pauses of one run together: a throttling site can't stall the 30-min Action
 _busy_waited = 0.0
 
 
@@ -132,7 +132,8 @@ def clean_text(value: str | None) -> str:
         return ""
     text = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", str(value), flags=re.I)
     text = re.sub(r"<[^>]+>", " ", text)
-    return re.sub(r"\s+", " ", html.unescape(text)).strip()
+    text = re.sub("[\u202a-\u202e\u2066-\u2069]", "", html.unescape(text))  # bidi overrides (Kevin, #6)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def to_day(value) -> str | None:

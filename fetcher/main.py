@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from fetcher.classify import FIELD_LABELS, classify  # noqa: E402
 from fetcher.sources import (  # noqa: E402
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    pwc, smartrecruiters, tu_dresden,
+    pwc, smartrecruiters, tu_dresden, workday,
 )
 from fetcher.availability import UNKNOWN, decide  # noqa: E402
 from fetcher.push import send_alerts  # noqa: E402
@@ -41,8 +41,8 @@ PRODUCTION_PROJECT_REF = "ywurtulsjybbdfzqfowq"
 # Direct employer sources come first: the first link of a merged job is its "Apply now"
 # button, and the employer's own page beats a job-board copy.
 SOURCES = [
-    tu_dresden, fraunhofer, hzdr, infineon, globalfoundries, bosch, amazon, greenhouse, smartrecruiters,
-    deloitte, pwc, arbeitsagentur, arbeitnow,
+    tu_dresden, fraunhofer, hzdr, infineon, globalfoundries, *workday.TENANTS, bosch, amazon, greenhouse,
+    smartrecruiters, deloitte, pwc, arbeitsagentur, arbeitnow,
 ]
 
 # Hosts each source's posting links may point to (the host or a subdomain of it), taken
@@ -55,6 +55,7 @@ LINK_HOSTS = {
     "Infineon": ("jobs.infineon.com",),
     # Workday and SmartRecruiters domains are shared by all their customers: allow only these.
     "GlobalFoundries": ("globalfoundries.wd1.myworkdayjobs.com",),
+    **{t.NAME: (f"{t.host}.myworkdayjobs.com",) for t in workday.TENANTS},
     "Bosch": ("jobs.smartrecruiters.com",),
     "Amazon": ("amazon.jobs",),
     # Berlin employers' own job pages, hosted by their applicant tracking system.
@@ -112,6 +113,14 @@ def strip_company_prefix(title: str, company: str) -> str:
 def job_id(title: str, company: str) -> str:
     key = f"{norm_title(title)}|{norm_company(company)}"
     return hashlib.sha1(key.encode()).hexdigest()[:12]
+
+
+BIDI = re.compile("[\u202a-\u202e\u2066-\u2069]")  # text-direction overrides
+MAX_LOCATION = 200
+
+
+def one_line(text: str) -> str:
+    return re.sub(r"\s+", " ", BIDI.sub("", text)).strip()
 
 
 def is_globalfoundries(company: str) -> bool:
@@ -243,7 +252,11 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
         if not safe_link(r.source, r.url):
             rejected[r.source] += 1
             continue
-        r.title = re.sub(r"\s+", " ", strip_company_prefix(r.title, r.company)).strip()
+        # One line each, without bidi controls: a company name with line breaks could forge lines in
+        # the shared digest text (Kevin, attack #4), and U+202E could flip how a title reads (#6).
+        r.company = one_line(r.company)
+        r.title = one_line(strip_company_prefix(r.title, r.company))
+        r.location = one_line(r.location)[:MAX_LOCATION]
         tags = classify(r)
         if not tags:
             continue
@@ -266,16 +279,17 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
                 j["snippet"], j["englishFriendly"] = tags["snippet"], tags["englishFriendly"]
             # The same job posted for several cities shows on each of their boards.
             j["cities"] = board_cities(j["cities"], r)
+            if "global" in r.cities:  # a global company's role posted per country: name every place
+                places = dict.fromkeys([*j["location"].split(" · "), *r.location.split(" · ")])
+                j["location"] = " · ".join(places)[:MAX_LOCATION]
             # Hours and pay come only from the first posting: a later copy could invent them.
             j["fields"] = sorted(set(j["fields"]) | set(tags["fields"]), key=list(FIELD_LABELS).index)
             continue
         jobs[jid] = {
             "id": jid,
-            "title": re.sub(r"\s+", " ", r.title).strip(),
-            # One line each: a job board's company name with line breaks could forge lines in
-            # the shared digest text (Kevin, attack #4).
-            "company": re.sub(r"\s+", " ", r.company).strip(),
-            "location": re.sub(r"\s+", " ", r.location).strip(),
+            "title": r.title,
+            "company": r.company,
+            "location": r.location,
             "city": r.city,
             "cities": board_cities([], r),
             "remote": r.remote,

@@ -18,25 +18,25 @@ export const metadata: Metadata = {
   // The template applies to child segments (/saved/); the home page shares this
   // segment, so it gets `default`. Both carry the staging prefix.
   title: {
-    default: `${titlePrefix}dresden/jobs · Student tech jobs in Dresden`,
-    template: `${titlePrefix}%s · dresden/jobs`,
+    default: `${titlePrefix}internstack · Student tech jobs`,
+    template: `${titlePrefix}%s · internstack`,
   },
   description:
     "Werkstudent jobs, internships and theses in AI, data and software in Dresden, Leipzig, Chemnitz and Berlin. Updated daily, no account needed.",
   // Link previews in WhatsApp, Discord, LinkedIn and co. Board pages override title and description.
-  metadataBase: new URL("https://dresden-jobs.vercel.app"),
+  metadataBase: new URL("https://internstack.vercel.app"),
   openGraph: {
     type: "website",
-    siteName: "dresden/jobs",
-    title: "Student tech jobs in Dresden, Leipzig, Chemnitz and Berlin",
+    siteName: "internstack",
+    title: "Student tech jobs in Dresden, Leipzig, Chemnitz, Berlin and at global companies",
     description: "Werkstudent jobs, internships and theses in AI, data and software. Updated daily, no account needed.",
     url: "/",
     locale: "en_US",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "dresden/jobs: student tech jobs, updated daily" }],
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "internstack: student tech jobs, updated daily" }],
   },
   twitter: { card: "summary_large_image", images: ["/og.png"] },
   // Opens like an app from the iPhone home screen (the manifest covers Android).
-  appleWebApp: { capable: true, title: "dresden/jobs", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "internstack", statusBarStyle: "default" },
   // Keep the staging site out of search results so students only ever find production.
   ...(isStaging && { robots: { index: false, follow: false } }),
 };
@@ -78,7 +78,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="isolate flex min-h-full flex-col font-sans">
         {isStaging && (
           <div role="note" className="bg-orange px-4 py-1.5 text-center text-[13px] font-semibold text-[#1f1d1a]">
-            STAGING · test site with test data. The real site is dresden-jobs.vercel.app
+            STAGING · test site with test data. The real site is internstack.vercel.app
           </div>
         )}
         <SiteHeader />

@@ -2,9 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import fixture from "./fixtures/jobs.json" with { type: "json" };
 
 // Release smoke test: the site built from e2e/fixtures/jobs.json (see e2e/build.mjs).
-// The default board is Dresden: remote jobs have their own board.
-const TOTAL = fixture.jobs.filter((j) => !j.remote).length;
+// The default board is Dresden: remote jobs and global companies' jobs have their own boards.
+const onBoard = (board: string) => fixture.jobs.filter((j) => !j.remote && (j.cities ?? [j.city ?? "dresden"]).includes(board));
+const TOTAL = onBoard("dresden").length;
 const REMOTE = fixture.jobs.filter((j) => j.remote).length;
+const GLOBAL = onBoard("global");
 const BOOKMARKS = "dsj:bookmarks:v1";
 
 const count = (page: Page) => page.getByTestId("results-count");
@@ -29,7 +31,68 @@ test("loads every job", async ({ page }) => {
   await openBoard(page);
   await expect(count(page)).toHaveText(new RegExp(`^${TOTAL} jobs`));
   await expect(page.locator('li[id^="row-"]')).toHaveCount(TOTAL);
-  await expect(page).toHaveTitle("dresden/jobs · Student tech jobs in Dresden");
+  await expect(page).toHaveTitle("internstack · Student tech jobs");
+});
+
+test("the global board lists global companies' jobs at their real places, with company chips", async ({ page }) => {
+  await openBoard(page, "/global/");
+  await expect(page).toHaveTitle("Student tech jobs at global companies · internstack");
+  await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
+  await expect(page.getByText("Zurich, Switzerland · Shanghai, China")).toBeVisible();
+  const chips = page.getByRole("group", { name: "Companies" }).getByRole("button");
+  await expect(chips).toHaveText(["All companies", "NVIDIA2", "SAP1"]); // largest first, with counts
+
+  await chips.nth(1).click();
+  await expect(count(page)).toHaveText(new RegExp(`^2 of ${GLOBAL.length} jobs`));
+  await expect(page).toHaveURL(/\/global\/\?company=NVIDIA/);
+  await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+
+  await chips.nth(1).click(); // tapping again clears it
+  await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
+  await expect(page).not.toHaveURL(/company=/);
+
+  await chips.nth(2).click();
+  await chips.first().click(); // "All companies" clears it too
+  await expect(page).not.toHaveURL(/company=/);
+  await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+
+  // SAP's own page is hosted by SmartRecruiters: the button names SAP.
+  await row(page, "Working Student Cloud Development").click();
+  await expect(page.getByRole("link", { name: "Apply at SAP" })).toBeVisible();
+});
+
+test("company chips show only on the global and all boards", async ({ page }) => {
+  await openBoard(page);
+  await expect(page.getByRole("group", { name: "Companies" })).toHaveCount(0);
+});
+
+test("'All locations' comes first and lists every job exactly once", async ({ page }) => {
+  await openBoard(page);
+  const boards = page.getByRole("group", { name: "City" }).getByRole("button");
+  await expect(boards.first()).toHaveText(new RegExp(`^All locations${fixture.jobs.length}$`));
+  await boards.first().click();
+  await expect(page).toHaveURL(/\/all\/$/);
+  await expect(count(page)).toHaveText(new RegExp(`^${fixture.jobs.length} jobs`));
+  const ids = await page.locator('li[id^="row-"]').evaluateAll((rows) => rows.map((r) => r.id));
+  expect(ids.sort()).toEqual(fixture.jobs.map((j) => `row-${j.id}`).sort());
+  await expect(page.getByRole("group", { name: "Companies" })).toBeVisible();
+
+  await openBoard(page, "/all/");
+  await expect(page).toHaveTitle("All student tech jobs · internstack");
+});
+
+test("a visit forwarded from the old address brings saved jobs and searches along; other links bring nothing", async ({ page }) => {
+  const job = fixture.jobs[0];
+  const carried = { [BOOKMARKS]: JSON.stringify({ [job.id]: job }), "dsj:searches:v1": JSON.stringify([{ key: "type=thesis", newest: null }]) };
+  const hash = `#dsj-move=${encodeURIComponent(JSON.stringify(carried))}`;
+  await page.goto(`/${hash}`, { referer: "https://example.org/" }); // a crafted link
+  await expect(count(page)).toBeVisible();
+  await expect(savedLink(page)).toContainText("0");
+  expect(page.url()).not.toContain("dsj-move");
+
+  await page.goto(`/leipzig/${hash}`, { referer: "https://dresden-jobs.vercel.app/" }); // a new page, not a hash change
+  await expect(savedLink(page)).toContainText("1");
+  expect(await page.evaluate(() => localStorage.getItem("dsj:searches:v1"))).toContain("type=thesis");
 });
 
 test("search narrows the list, syncs ?q= and clearing returns focus to the field", async ({ page }) => {
@@ -166,7 +229,7 @@ test("save a job, find it on /saved/, remove it and undo", async ({ page }) => {
 
   await savedLink(page).click();
   await expect(page).toHaveURL(/\/saved\/$/);
-  await expect(page).toHaveTitle("Saved jobs · dresden/jobs");
+  await expect(page).toHaveTitle("Saved jobs · internstack");
   await row(page, job.title).click();
 
   const remove = page.getByRole("button", { name: "Remove from saved" });
@@ -348,12 +411,12 @@ test("the footer links to the imprint and privacy pages", async ({ page }) => {
   const legal = page.getByRole("navigation", { name: "More" });
   await legal.getByRole("link", { name: "Imprint" }).click();
   await expect(page).toHaveURL(/\/imprint\/$/);
-  await expect(page).toHaveTitle("Imprint · dresden/jobs");
+  await expect(page).toHaveTitle("Imprint · internstack");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who runs this board.");
 
   await legal.getByRole("link", { name: "Privacy" }).click();
   await expect(page).toHaveURL(/\/privacy\/$/);
-  await expect(page).toHaveTitle("Privacy · dresden/jobs");
+  await expect(page).toHaveTitle("Privacy · internstack");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your privacy.");
 });
 

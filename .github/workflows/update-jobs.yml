@@ -18,7 +18,7 @@ jobs:
   fetch:
     name: Fetch (production)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     concurrency:
       group: update-jobs-production
       cancel-in-progress: false

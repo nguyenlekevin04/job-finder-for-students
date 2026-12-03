@@ -6,8 +6,8 @@ import { jobDate } from "@/lib/filters";
 import { feedbackHref } from "@/lib/legal";
 import { deadlineIcs } from "@/lib/ics";
 import { isGermanPosting, translateUrl } from "@/lib/share";
-import { ageLabel, daysUntil, formatDate, isNew, jobTerms } from "@/lib/format";
-import { AGGREGATORS, CITY_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job, type JobLink } from "@/lib/types";
+import { ageLabel, applyLabel, daysUntil, formatDate, isNew, jobTerms } from "@/lib/format";
+import { BOARD_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job } from "@/lib/types";
 import { STATUS_LABELS, STATUSES, type AppStatus, type Application } from "@/lib/useApplications";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRightIcon, StarIcon } from "./Icons";
@@ -40,19 +40,12 @@ function downloadDeadline(job: Job) {
   track("add_to_calendar");
 }
 
-/** Say where the button leads: the employer's own site, or a job board's copy of the posting. */
-function applyLabel(link: JobLink): string {
-  if (!AGGREGATORS.includes(link.source)) return `Apply at ${link.source}`;
-  try {
-    return `View on ${new URL(link.url).hostname.replace(/^www\./, "")}`;
-  } catch {
-    return `View on ${link.source}`;
-  }
-}
 
 function jobPlace(job: Job): string {
   // A job open in several board cities lists them all, so a Leipzig student sees "Leipzig".
-  if (!job.remote && (job.cities?.length ?? 0) > 1) return job.cities!.map((c) => CITY_LABELS[c]).join(", ");
+  // Global companies' jobs already name their real places ("Zurich, Switzerland · Dresden, Germany").
+  const cities = job.cities ?? [];
+  if (!job.remote && cities.length > 1 && !cities.includes("global")) return cities.map((c) => BOARD_LABELS[c]).join(", ");
   if (!job.remote) return job.location;
   return job.location && !/remote/i.test(job.location) ? `Remote · ${job.location}` : "Remote";
 }
@@ -203,7 +196,7 @@ export function JobRow({
                   onClick={() => track("apply", { source: primary.source })}
                   className="focus-ring inline-flex items-center gap-2 rounded-[10px] bg-btn px-4 py-2.5 text-[15px] font-semibold tracking-[-0.02em] text-btn-ink transition hover:opacity-90"
                 >
-                  {applyLabel(primary)} <ArrowUpRightIcon width={15} height={15} />
+                  {applyLabel(primary, job.company)} <ArrowUpRightIcon width={15} height={15} />
                 </a>
                 <button type="button" onClick={() => onToggleSave(job)} aria-pressed={saved} className="focus-ring hit link-u rounded">
                   {saved ? "Remove from saved" : "Save for later"}

@@ -5,16 +5,16 @@ import Link from "next/link";
 // minijob limit change then) and update CHECKED.
 const CHECKED = "17 Nov 2026";
 
-const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "dresden/jobs: student tech jobs, updated daily" };
+const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "internstack: student tech jobs, updated daily" };
 const title = "Can I take this job? Work rules for students in Germany";
 const description =
   "Werkstudent, internship, minijob, minimum wage and the 140-day rule for international students, in two minutes, with official sources.";
 
 export const metadata: Metadata = {
-  title: "Work rules for students", // layout template adds " · dresden/jobs"
+  title: "Work rules for students", // layout template adds " · internstack"
   description,
   alternates: { canonical: "/guide/" },
-  openGraph: { type: "article", siteName: "dresden/jobs", title, description, url: "/guide/", images: [OG_IMAGE] },
+  openGraph: { type: "article", siteName: "internstack", title, description, url: "/guide/", images: [OG_IMAGE] },
   twitter: { card: "summary_large_image", title, description, images: [OG_IMAGE.url] },
 };
 
