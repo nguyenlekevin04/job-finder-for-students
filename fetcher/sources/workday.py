@@ -20,6 +20,8 @@ from fetcher.sources.globalfoundries import FEED_SLACK, PAGE, is_last_page, post
 
 MAX_PAGES = 20
 STUDENT_TYPE = re.compile(r"intern|student|trainee", re.I)
+# English facet names and dates ("Posted Today"): Samsung answers our German Accept-Language in German.
+EN = {"Accept-Language": "en"}
 MULTI = re.compile(r"^\d+ Locations$", re.I)  # "2 Locations": only the detail page names them
 
 
@@ -93,7 +95,8 @@ def make_job(t: Tenant, p: dict, found: list[str], description: str, posted: str
 
 
 def fetch(t: Tenant) -> list[Job]:
-    facet = student_facet(post_json(f"{t.api}/jobs", {"appliedFacets": {}, "limit": PAGE, "offset": 0, "searchText": ""}))
+    first = post_json(f"{t.api}/jobs", {"appliedFacets": {}, "limit": PAGE, "offset": 0, "searchText": ""}, headers=EN)
+    facet = student_facet(first)
     if not facet:  # without it the whole company list (thousands) would be read
         raise RuntimeError(f"{t.NAME}: no intern/student job type on the site; check the Workday facets")
     rows: list[dict] = []
@@ -101,7 +104,7 @@ def fetch(t: Tenant) -> list[Job]:
     for page in range(MAX_PAGES):
         time.sleep(0.4)
         data = post_json(f"{t.api}/jobs", {"appliedFacets": {"workerSubType": facet}, "limit": PAGE,
-                                           "offset": page * PAGE, "searchText": ""})
+                                           "offset": page * PAGE, "searchText": ""}, headers=EN)
         total = total or data.get("total") or 0
         seen += len(data.get("jobPostings") or [])
         rows.extend(parse_list(data))
@@ -117,7 +120,7 @@ def fetch(t: Tenant) -> list[Job]:
             continue
         time.sleep(0.4)
         try:
-            found, description, posted = parse_detail(get_json(f"{t.api}{p['externalPath']}"))
+            found, description, posted = parse_detail(get_json(f"{t.api}{p['externalPath']}", headers=EN))
         except Exception as err:  # a missing description is fine
             print(f"  {t.NAME} detail {p['externalPath']} failed: {err}")
             found, description, posted = [], "", None

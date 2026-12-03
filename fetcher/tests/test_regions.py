@@ -81,9 +81,9 @@ def test_workday_fetch(monkeypatch, fixture_text):
     listing, detail = load(fixture_text, "workday_nvidia.json"), load(fixture_text, "workday_nvidia_detail.json")
     us = load(fixture_text, "workday_intel_us_detail.json")
     bodies = []
-    monkeypatch.setattr(workday, "post_json", lambda url, body: bodies.append(body) or listing)
+    monkeypatch.setattr(workday, "post_json", lambda url, body, **kw: bodies.append(body) or listing)
     # One "2 Locations" posting is in Poland and Germany, the other only in the Americas.
-    monkeypatch.setattr(workday, "get_json", lambda url: detail if "Sales-Operations" in url
+    monkeypatch.setattr(workday, "get_json", lambda url, **kw: detail if "Sales-Operations" in url
                         else us if "AI-Inference" in url else {})
     jobs = workday.TENANTS[0].fetch()
     assert bodies[1]["appliedFacets"] == {"workerSubType": ["0c40f6bd1d8f10adf6dae42e46d44a17"]}
