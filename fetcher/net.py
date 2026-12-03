@@ -66,7 +66,7 @@ def _read_capped(res: requests.Response, deadline: float) -> None:
 
 BUSY = {429, 502, 503, 504}  # "too many requests" or a gateway hiccup: worth a longer pause
 BUSY_WAIT_MAX = 15.0  # one pause at most
-BUSY_BUDGET = 180.0  # all long pauses of one run together: a throttling site can't stall the 20-min Action
+BUSY_BUDGET = 180.0  # all long pauses of one run together: a throttling site can't stall the 30-min Action
 _busy_waited = 0.0
 
 
