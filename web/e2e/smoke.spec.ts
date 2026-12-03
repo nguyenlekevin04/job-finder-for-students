@@ -2,9 +2,11 @@ import { expect, test, type Page } from "@playwright/test";
 import fixture from "./fixtures/jobs.json" with { type: "json" };
 
 // Release smoke test: the site built from e2e/fixtures/jobs.json (see e2e/build.mjs).
-// The default board is Dresden: remote jobs have their own board.
-const TOTAL = fixture.jobs.filter((j) => !j.remote).length;
+// The default board is Dresden: remote jobs and global companies' jobs have their own boards.
+const onBoard = (board: string) => fixture.jobs.filter((j) => !j.remote && (j.cities ?? [j.city ?? "dresden"]).includes(board));
+const TOTAL = onBoard("dresden").length;
 const REMOTE = fixture.jobs.filter((j) => j.remote).length;
+const GLOBAL = onBoard("global");
 const BOOKMARKS = "dsj:bookmarks:v1";
 
 const count = (page: Page) => page.getByTestId("results-count");
@@ -30,6 +32,34 @@ test("loads every job", async ({ page }) => {
   await expect(count(page)).toHaveText(new RegExp(`^${TOTAL} jobs`));
   await expect(page.locator('li[id^="row-"]')).toHaveCount(TOTAL);
   await expect(page).toHaveTitle("dresden/jobs · Student tech jobs in Dresden");
+});
+
+test("the global board lists global companies' jobs at their real places, with company chips", async ({ page }) => {
+  await openBoard(page, "/global/");
+  await expect(page).toHaveTitle("Student tech jobs at global companies · dresden/jobs");
+  await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
+  await expect(page.getByText("Zurich, Switzerland · Shanghai, China")).toBeVisible();
+  const chips = page.getByRole("group", { name: "Companies" }).getByRole("button");
+  await expect(chips).toHaveText(["All companies", "NVIDIA2", "SAP1"]); // largest first, with counts
+
+  await chips.nth(1).click();
+  await expect(count(page)).toHaveText(new RegExp(`^2 of ${GLOBAL.length} jobs`));
+  await expect(page).toHaveURL(/\/global\/\?company=NVIDIA/);
+  await expect(chips.nth(1)).toHaveAttribute("aria-pressed", "true");
+
+  await chips.nth(1).click(); // tapping again clears it
+  await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
+  await expect(page).not.toHaveURL(/company=/);
+
+  await chips.nth(2).click();
+  await chips.first().click(); // "All companies" clears it too
+  await expect(page).not.toHaveURL(/company=/);
+  await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+});
+
+test("company chips show only on the global board", async ({ page }) => {
+  await openBoard(page);
+  await expect(page.getByRole("group", { name: "Companies" })).toHaveCount(0);
 });
 
 test("search narrows the list, syncs ?q= and clearing returns focus to the field", async ({ page }) => {

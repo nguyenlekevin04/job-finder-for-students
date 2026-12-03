@@ -9,7 +9,7 @@ from fetcher.store import JsonFileStore
 from fetcher.models import Job
 from fetcher.sources import (
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    pwc, smartrecruiters, tu_dresden,
+    pwc, smartrecruiters, tu_dresden, workday,
 )
 
 
@@ -169,6 +169,11 @@ def test_every_fixture_link_passes_safe_link(fixture_text):
         *smartrecruiters.parse_list({"content": [
             {"id": "1", "name": "Working Student", "location": {"city": "Berlin"}}]}, "DeliveryHero", "Delivery Hero"),
         *deloitte.parse_list(fixture_text("deloitte_list.html")),
+        *[workday.make_job(t, p, ["Shanghai, China"], "", None)
+          for t in workday.TENANTS for p in workday.parse_list(load("workday_nvidia.json"))[:1]],
+        *infineon.parse_global(load("infineon_global.json")),
+        *amazon.parse_global(load("amazon_global.json")),
+        *smartrecruiters.parse_global(load("smartrecruiters_sap.json"), "SAPITBusinessSysteme", "SAP"),
         *filter(None, map(pwc.to_job, pwc.parse_search(fixture_text("pwc_search.html"))[1])),
     ]
     assert {j.source for j in parsed} == {s.NAME for s in main.SOURCES}
@@ -456,6 +461,16 @@ def test_a_job_posted_for_several_cities_keeps_all_of_them():
     assert jobs["Werkstudent Softwareentwicklung (m/w/d)"]["city"] == "leipzig"
     assert jobs["Werkstudent Data Analytics (m/w/d)"]["cities"] == ["leipzig", "berlin"]
     assert jobs["Werkstudent Backend Development (m/w/d)"]["cities"] == []
+
+
+def test_a_global_role_posted_per_country_names_every_place():
+    zurich = raw("Research Intern - Deep Learning", source="A")
+    zurich.location, zurich.city, zurich.cities = "Zurich, Switzerland", "global", ["global"]
+    dresden = raw("Research Intern - Deep Learning", source="B")
+    dresden.location, dresden.city, dresden.cities = "Dresden, Germany · Zurich, Switzerland", "dresden", ["dresden", "global"]
+    j = next(iter(main.build_jobs([zurich, dresden]).values()))
+    assert j["location"] == "Zurich, Switzerland · Dresden, Germany"
+    assert (j["city"], j["cities"]) == ("global", ["global", "dresden"])  # on both boards
 
 
 def test_company_and_location_are_one_line():

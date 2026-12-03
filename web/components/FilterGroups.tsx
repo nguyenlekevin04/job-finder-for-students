@@ -28,7 +28,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Option({ on, onClick, count, children }: { on: boolean; onClick: () => void; count?: number; children: React.ReactNode }) {
+export function Option({ on, onClick, count, children }: { on: boolean; onClick: () => void; count?: number; children: React.ReactNode }) {
   return (
     <button
       type="button"

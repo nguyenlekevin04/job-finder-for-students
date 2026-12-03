@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   activeFilterCount,
+  boardTitle,
+  inCity,
   applyFilters,
   DEFAULT_FILTERS,
   filtersFromParams,
@@ -222,5 +224,17 @@ describe("applyFilters", () => {
   it("searches title and company", () => {
     const index = makeIndex(jobs);
     expect(ids(applyFilters(jobs, f({ q: "alpha" }), index))).toEqual(["b"]);
+  });
+});
+
+describe("global board", () => {
+  it("shows global companies' jobs, and a German-city one on its city board too", () => {
+    const sap = job({ id: "sap", city: "dresden", cities: ["dresden", "global"] });
+    const nv = job({ id: "nv", city: "global", cities: ["global"] });
+    expect([sap, nv].filter((j) => inCity(j, "global")).map((j) => j.id)).toEqual(["sap", "nv"]);
+    expect([sap, nv].filter((j) => inCity(j, "dresden")).map((j) => j.id)).toEqual(["sap"]);
+    expect(filtersFromParams(new URLSearchParams("city=global")).city).toBe("global");
+    expect(boardTitle("global")).toBe("Student tech jobs at global companies");
+    expect(boardTitle("berlin")).toBe("Student tech jobs in Berlin");
   });
 });

@@ -8,6 +8,7 @@ import {
   DEFAULT_FILTERS,
   filtersFromParams,
   boardPath,
+  boardTitle,
   filtersToParams,
   inCity,
   isExpired,
@@ -15,7 +16,7 @@ import {
   type Filters,
 } from "@/lib/filters";
 import { filterEvents, track } from "@/lib/analytics";
-import { BOARD_LABELS, BOARDS, CITY_LABELS, type Board, type Job } from "@/lib/types";
+import { BOARD_LABELS, BOARDS, type Board, type Job } from "@/lib/types";
 import { isNew, localDay, relativeTime, visitDayLabel } from "@/lib/format";
 import { useApplications } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
@@ -25,7 +26,7 @@ import { getPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
 import { useLastVisit } from "@/lib/useLastVisit";
-import { FilterGroups, SortSelect } from "./FilterGroups";
+import { FilterGroups, Option, SortSelect } from "./FilterGroups";
 import { SearchIcon, XIcon } from "./Icons";
 import { AlertButton } from "./AlertButton";
 import { DigestButton } from "./DigestButton";
@@ -102,7 +103,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   // The tab title names the board ("Student tech jobs in Berlin"), so a shared link doesn't read as Dresden-only.
   useEffect(() => {
     const prefix = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging" ? "[STAGING] " : "";
-    const where = filters.city === "remote" ? "Remote student tech jobs" : `Student tech jobs in ${CITY_LABELS[filters.city]}`;
+    const where = boardTitle(filters.city);
     document.title = `${prefix}${filters.city === "dresden" ? "dresden/jobs · " + where : where + " · dresden/jobs"}`;
   }, [filters.city]);
 
@@ -145,6 +146,13 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     () => Object.fromEntries(BOARDS.map((b) => [b, allJobs.filter((j) => inCity(j, b)).length])),
     [allJobs],
   );
+  // Company chips on the global board: every company with jobs here, largest first.
+  const companies = useMemo(() => {
+    if (filters.city !== "global") return [];
+    const counts = new Map<string, number>();
+    for (const j of jobs) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  }, [jobs, filters.city]);
   const index = useMemo(() => (jobs.length ? makeIndex(jobs) : null), [jobs]);
   const matching = useMemo(() => applyFilters(jobs, filters, index), [jobs, filters, index]);
   // "Not for me" jobs leave the list (a shared link to one still opens it) until "show" is on.
@@ -236,9 +244,9 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
       {/* max-h + scroll so short screens can reach every filter; px/pb keep focus rings inside the scroll box */}
       <section className="lg:sticky lg:top-6 lg:-mx-1.5 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:px-1.5 lg:pb-1.5 lg:[scrollbar-color:var(--c-line)_transparent] lg:[scrollbar-width:thin]">
         <h1 className="text-[34px] leading-[0.98] font-semibold tracking-[-0.05em] text-balance sm:text-[42px] xl:text-[48px]">
-          Student tech jobs, {filters.city === "remote" ? "fully" : "made in"}{" "}
+          Student tech jobs{filters.city === "remote" ? ", fully" : filters.city === "global" ? " at" : ", made in"}{" "}
           <span className="font-serif text-[1.12em] font-normal tracking-[-0.02em] text-orange-text">
-            {filters.city === "remote" ? "remote." : `${CITY_LABELS[filters.city]}.`}
+            {filters.city === "remote" ? "remote." : filters.city === "global" ? "global companies." : `${BOARD_LABELS[filters.city]}.`}
           </span>
         </h1>
         <p className="mt-3 text-[17px] leading-snug text-muted">Student jobs in AI, data and software. Updated daily.</p>
@@ -376,6 +384,30 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                   Dismiss
                 </button>
               </p>
+            )}
+            {companies.length > 0 && (
+              <div
+                role="group"
+                aria-label="Companies"
+                className="mb-4 flex flex-wrap gap-x-[18px] gap-y-2 text-[15px] font-semibold tracking-[-0.02em]"
+              >
+                <Option on={!filters.company} onClick={() => update({ company: null })}>
+                  All companies
+                </Option>
+                {companies.map(([company, n]) => (
+                  <Option
+                    key={company}
+                    on={filters.company === company}
+                    count={n}
+                    onClick={() => {
+                      update({ company: filters.company === company ? null : company, job: null });
+                      track("company_chip");
+                    }}
+                  >
+                    {company}
+                  </Option>
+                ))}
+              </div>
             )}
             <div className="flex items-center justify-between gap-4 pb-2.5 text-[13px] text-muted">
               <span ref={countRef} tabIndex={-1} data-testid="results-count" aria-live="polite" className="focus-ring rounded">

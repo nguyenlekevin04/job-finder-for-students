@@ -1,0 +1,133 @@
+{
+ "total": 10,
+ "facets": [
+  {
+   "facetParameter": "workerSubType",
+   "descriptor": "Job Type",
+   "values": [
+    {
+     "descriptor": "Regular Employee",
+     "id": "0c40f6bd1d8f10adf6dae161b1844a15",
+     "count": 2183
+    },
+    {
+     "descriptor": "Intern (Fixed Term)",
+     "id": "0c40f6bd1d8f10adf6dae42e46d44a17",
+     "count": 231
+    },
+    {
+     "descriptor": "Management",
+     "id": "0c40f6bd1d8f10adf6dae2cd57444a16",
+     "count": 208
+    },
+    {
+     "descriptor": "New College Graduate",
+     "id": "ab40a98049581037a3ada55b087049b7",
+     "count": 65
+    },
+    {
+     "descriptor": "Regular Employee (Fixed Term)",
+     "id": "cc40d60d614c01809d56fe967144ce2c",
+     "count": 4
+    },
+    {
+     "descriptor": "Academic (Fixed Term)",
+     "id": "ec9560ee6dc71001d6f3cf17ea640000",
+     "count": 1
+    }
+   ]
+  }
+ ],
+ "jobPostings": [
+  {
+   "title": "Business Operations Innovation Intern, Software and Services Operations – 2027",
+   "externalPath": "/job/US-CA-Santa-Clara/Business-Operations-Innovation-Intern--Software-and-Services-Operations---2027_JR2029794",
+   "locationsText": "US, CA, Santa Clara",
+   "postedOn": "Posted 3 Days Ago",
+   "bulletFields": [
+    "JR2029794"
+   ]
+  },
+  {
+   "title": "Software Engineering Intern, Neural Reconstruction and Rendering - 2027",
+   "externalPath": "/job/China-Shanghai/Software-Engineering-Intern--Neural-Reconstruction-and-Rendering---2027_JR2029925",
+   "locationsText": "China, Shanghai",
+   "postedOn": "Posted 20 Days Ago",
+   "bulletFields": [
+    "JR2029925"
+   ]
+  },
+  {
+   "title": "Sales Operations Intern - 2027",
+   "externalPath": "/job/Poland-Warsaw/Sales-Operations-Intern---2027_JR2030813",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "JR2030813"
+   ]
+  },
+  {
+   "title": "Software Engineering Intern, AI Inference Systems - Summer 2027",
+   "externalPath": "/job/Canada-Toronto/Software-Engineering-Intern--AI-Inference-Systems---Summer-2027_JR2030447",
+   "locationsText": "2 Locations",
+   "postedOn": "Posted Yesterday",
+   "bulletFields": [
+    "JR2030447"
+   ]
+  },
+  {
+   "title": "Research Scientist Intern - 2027",
+   "externalPath": "/job/Switzerland-Zurich/Research-Scientist-Intern---2027_JR2030742",
+   "locationsText": "Switzerland, Zurich",
+   "postedOn": "Posted Yesterday",
+   "bulletFields": [
+    "JR2030742"
+   ]
+  },
+  {
+   "title": "Deep Learning Applied Research Intern – Summer 2027",
+   "externalPath": "/job/Canada-Toronto/Deep-Learning-Applied-Research-Intern---Summer-2027_JR2029214",
+   "locationsText": "Canada, Toronto",
+   "postedOn": "Posted Yesterday",
+   "bulletFields": [
+    "JR2029214"
+   ]
+  },
+  {
+   "title": "GPU Firmware Intern - 2027",
+   "externalPath": "/job/Taiwan-Taipei/GPU-Firmware-Intern---2027_JR2029959",
+   "locationsText": "Taiwan, Taipei",
+   "postedOn": "Posted 13 Days Ago",
+   "bulletFields": [
+    "JR2029959"
+   ]
+  },
+  {
+   "title": "Developer Technology Intern, AI SoC Performance - 2027",
+   "externalPath": "/job/Germany-Wuerselen/Developer-Technology-Intern--AI-SoC-Performance---2027_JR2030743-1",
+   "locationsText": "Germany, Wuerselen",
+   "postedOn": "Posted Yesterday",
+   "bulletFields": [
+    "JR2030743"
+   ]
+  },
+  {
+   "title": "Applied Research Intern - 2027",
+   "externalPath": "/job/Armenia-Yerevan/Applied-Research-Intern---2027_JR2030233",
+   "locationsText": "Armenia, Yerevan",
+   "postedOn": "Posted 9 Days Ago",
+   "bulletFields": [
+    "JR2030233"
+   ]
+  },
+  {
+   "title": "Laser Development PhD Student",
+   "externalPath": "/job/Israel-Yokneam/Laser-Development-PhD-Student_JR2007564",
+   "locationsText": "Israel, Yokneam",
+   "postedOn": "Posted 11 Days Ago",
+   "bulletFields": [
+    "JR2007564"
+   ]
+  }
+ ]
+}

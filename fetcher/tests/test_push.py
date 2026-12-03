@@ -106,3 +106,10 @@ def test_a_multi_city_job_is_on_each_of_its_boards():
     assert on_board(job, "leipzig") and on_board(job, "berlin") and not on_board(job, "dresden")
     assert on_board({"city": "dresden"}, "dresden")  # saved before cities existed
     assert not on_board({"city": "", "cities": [], "remote": True}, "berlin")
+
+
+def test_global_board():
+    from fetcher.push import message, on_board
+    job = {"city": "dresden", "cities": ["dresden", "global"], "remote": False, "title": "Intern"}
+    assert on_board(job, "global") and on_board(job, "dresden") and not on_board(job, "berlin")
+    assert message([job], {"board": "global"})["title"] == "1 new student job at global companies"

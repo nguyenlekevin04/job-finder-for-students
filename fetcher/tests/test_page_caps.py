@@ -53,7 +53,7 @@ def test_infineon_feed_ending_early_is_fine(monkeypatch):
 
     monkeypatch.setattr(infineon, "get_json", get_json)
     assert len(infineon.fetch()) == 25
-    assert calls == [0, 10, 20]
+    assert calls == [0, 10, 20] * 2  # the Dresden list, then the global student list
 
 
 def test_infineon_exact_multiple_stops_on_count(monkeypatch):
@@ -219,8 +219,33 @@ def test_amazon_fetch_raises_past_the_limit(monkeypatch):
 def test_amazon_fetch_complete_feed(monkeypatch, fixture_text):
     import json
     data = json.loads(fixture_text("amazon.json"))
-    monkeypatch.setattr(amazon, "get_json", lambda url, params: data)
+    monkeypatch.setattr(amazon, "get_json", lambda url, params: data if "normalized_city_name[]" in params else {})
     assert amazon.fetch() == amazon.parse(data)
+
+
+def test_amazon_global_pages_and_merges_dresden(monkeypatch):
+    dresden = {"hits": 1, "jobs": [{"id_icims": "1", "title": "Software Dev Engineer Intern", "job_path": "/en/jobs/1",
+                                    "city": "Dresden", "country_code": "DEU", "normalized_location": "Dresden, Saxony, DEU"}]}
+    rows = [{"id_icims": str(i), "title": f"Intern {i}", "job_path": f"/en/jobs/{i}", "country_code": "IRL",
+             "normalized_location": "Dublin, IRL"} for i in range(2, 152)] + dresden["jobs"]
+
+    def get_json(url, params):
+        if "normalized_city_name[]" in params:
+            return dresden
+        return {"hits": len(rows), "jobs": rows[params["offset"]:params["offset"] + params["result_limit"]]}
+
+    monkeypatch.setattr(amazon, "get_json", get_json)
+    jobs = amazon.fetch()
+    assert len(jobs) == 151
+    assert (jobs[0].city, jobs[0].cities, jobs[0].location) == ("dresden", ["dresden", "global"], "Dresden, Germany")
+    assert (jobs[1].city, jobs[1].cities, jobs[1].location) == ("global", ["global"], "Dublin, Ireland")
+
+
+def test_amazon_global_short_page_before_hits_raises(monkeypatch):
+    monkeypatch.setattr(amazon, "get_json", lambda url, params: {"jobs": []} if "normalized_city_name[]" in params
+                        else {"hits": 250, "jobs": [{}] * (100 if params["offset"] == 0 else 10)})
+    with pytest.raises(RuntimeError, match="Amazon: feed ended early: got 110 of 250"):
+        amazon.fetch()
 
 
 def test_globalfoundries_without_total_ends_on_a_short_page():

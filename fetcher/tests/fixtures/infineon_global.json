@@ -1,0 +1,86 @@
+{
+ "data": {
+  "positions": [
+   {
+    "id": 563808972470529,
+    "name": "Werkstudent – Support Ausbildungsteam (w/m/div)",
+    "locations": [
+     "Dresden"
+    ],
+    "standardizedLocations": [
+     "Dresden, SN, DE"
+    ],
+    "postedTs": 1796223713
+   },
+   {
+    "id": 563808972465761,
+    "name": "Werkstudent/Praktikum - Personalmanagement - HR Business Partner (w/m/div) ",
+    "locations": [
+     "Munich"
+    ],
+    "standardizedLocations": [
+     "Munich, BY, DE"
+    ],
+    "postedTs": 1796290566
+   },
+   {
+    "id": 563808972387590,
+    "name": "Internship - Digital Innovation Engineering",
+    "locations": [
+     "Singapore"
+    ],
+    "standardizedLocations": [
+     "SG"
+    ],
+    "postedTs": 1794904810
+   },
+   {
+    "id": 563808971972671,
+    "name": "Internship – R&D Product Engineer",
+    "locations": [
+     "Leominster, MA"
+    ],
+    "standardizedLocations": [
+     "Leominster, MA, US"
+    ],
+    "postedTs": 1791840936
+   },
+   {
+    "id": 563808972373138,
+    "name": "Internship - Employee Relations",
+    "locations": [
+     "Melaka"
+    ],
+    "standardizedLocations": [
+     "Malacca, Malacca, MY"
+    ],
+    "postedTs": 1795747898
+   },
+   {
+    "id": 563808972409303,
+    "name": "Internship - AMS System-Level Simulation and AI Automation (f/m/div)",
+    "locations": [
+     "Villach"
+    ],
+    "standardizedLocations": [
+     "Villach, Carinthia, AT"
+    ],
+    "postedTs": 1795528060
+   },
+   {
+    "id": 563808971170545,
+    "name": "Logistics Intern",
+    "locations": [
+     "Shanghai",
+     "上海 (China)"
+    ],
+    "standardizedLocations": [
+     "Shanghai, Shanghai, CN",
+     "Shanghai, Shanghai, CN"
+    ],
+    "postedTs": 1795660703
+   }
+  ],
+  "count": 7
+ }
+}

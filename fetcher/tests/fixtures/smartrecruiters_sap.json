@@ -1,0 +1,162 @@
+{
+ "totalFound": 7,
+ "offset": 0,
+ "content": [
+  {
+   "id": "744000163825848",
+   "name": "Cloud Architect & Advisor Specialist (f/m/d) ",
+   "location": {
+    "city": "Dresden",
+    "country": "de",
+    "address": "SAP Allee",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Dresden, , Germany"
+   },
+   "releasedDate": "2026-11-26T08:39:10.811Z",
+   "experienceLevel": {
+    "id": "mid_senior_level",
+    "label": "Mid-Senior Level"
+   },
+   "function": {
+    "id": "sales",
+    "label": "Sales"
+   }
+  },
+  {
+   "id": "744000164999508",
+   "name": "Working Student (f/m/d) - People Relations",
+   "location": {
+    "city": "Walldorf",
+    "region": "Baden-Württemberg",
+    "country": "de",
+    "address": "Dietmar-Hopp-Allee 16",
+    "postalCode": "69190",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Walldorf, Baden-Württemberg, Germany"
+   },
+   "releasedDate": "2026-12-03T10:13:17.337Z",
+   "experienceLevel": {
+    "id": "internship",
+    "label": "Internship"
+   },
+   "function": {
+    "id": "human_resources",
+    "label": "Human Resources"
+   }
+  },
+  {
+   "id": "744000164916069",
+   "name": "SAP iXp Intern - Sales Performance Management - Information Security Specialist",
+   "location": {
+    "city": "New York",
+    "region": "NY",
+    "country": "us",
+    "address": "10 Hudson Yards",
+    "postalCode": "10001",
+    "remote": false,
+    "hybrid": true,
+    "hybridDescription": "3 days in office / week",
+    "fullLocation": "New York, NY, United States"
+   },
+   "releasedDate": "2026-12-03T00:04:13.238Z",
+   "experienceLevel": {
+    "id": "not_applicable",
+    "label": "Not Applicable"
+   },
+   "function": {
+    "id": "customer_service",
+    "label": "Customer Service"
+   }
+  },
+  {
+   "id": "744000164945909",
+   "name": "Domain Advisor Expert - AI Expertise",
+   "location": {
+    "city": "Beijing/Dalian/Shanghai/Guangzhou/Shenzhen/Chengdu",
+    "country": "cn",
+    "address": "Beijing",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Beijing/Dalian/Shanghai/Guangzhou/Shenzhen/Chengdu, , China"
+   },
+   "releasedDate": "2026-12-03T02:59:21.835Z",
+   "experienceLevel": {
+    "id": "mid_senior_level",
+    "label": "Mid-Senior Level"
+   },
+   "function": {
+    "id": "sales",
+    "label": "Sales"
+   }
+  },
+  {
+   "id": "744000164641494",
+   "name": "Senior Platform Engineering Specialist - AI-Enabled Connectivity",
+   "location": {
+    "city": "Sao Leopoldo",
+    "country": "br",
+    "address": "Sao Leopoldo",
+    "remote": false,
+    "hybrid": true,
+    "hybridDescription": "3 Days in the Office",
+    "fullLocation": "Sao Leopoldo, , Brazil"
+   },
+   "releasedDate": "2026-12-01T20:03:24.238Z",
+   "experienceLevel": {
+    "id": "mid_senior_level",
+    "label": "Mid-Senior Level"
+   },
+   "function": {
+    "id": "information_technology",
+    "label": "Information Technology"
+   }
+  },
+  {
+   "id": "744000164018639",
+   "name": "Partner Management Manager - AI Expertise ",
+   "location": {
+    "city": "Feltham",
+    "country": "gb",
+    "address": "Clockhouse Place, Bedfont Road, Feltham, Middlesex, TW14 8HD (UK HQ)",
+    "postalCode": "TW14 8HD",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Feltham, , United Kingdom"
+   },
+   "releasedDate": "2026-11-27T11:52:34.385Z",
+   "experienceLevel": {
+    "id": "executive",
+    "label": "Executive"
+   },
+   "function": {
+    "id": "sales",
+    "label": "Sales"
+   }
+  },
+  {
+   "id": "744000164960640",
+   "name": "Forward Deployed Data Scientist",
+   "location": {
+    "city": "Bengaluru",
+    "region": "Karnataka",
+    "country": "in",
+    "address": "SAP Labs India Innovation Park, Bande Kodigehalli, Singahalli",
+    "postalCode": "562149",
+    "remote": false,
+    "hybrid": true,
+    "fullLocation": "Bengaluru, Karnataka, India"
+   },
+   "releasedDate": "2026-12-03T07:05:23.766Z",
+   "experienceLevel": {
+    "id": "associate",
+    "label": "Associate"
+   },
+   "function": {
+    "id": "engineering",
+    "label": "Engineering"
+   }
+  }
+ ]
+}

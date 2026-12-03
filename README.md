@@ -20,10 +20,12 @@ How it's built: [docs/architecture.md](docs/architecture.md).
 | TU Dresden | HTML job board | Mostly staff/HiWi jobs, so few results get through |
 | Fraunhofer | HTML job portal | All Dresden institutes |
 | HZDR | HTML list | Internships and theses |
-| Infineon | Careers search API (Eightfold) | Dresden site; details fetched only for student-looking titles |
+| Infineon | Careers search API (Eightfold) | Dresden site, plus student jobs in Europe and Asia (Global companies board); details fetched only for student-looking titles |
 | GlobalFoundries | Careers search API (Workday) | Dresden fab; details fetched only for student-looking titles |
 | Bosch | SmartRecruiters public API | Dresden semiconductor fab |
-| Amazon | amazon.jobs search feed | Dresden office (AWS); may be empty some days |
+| Amazon | amazon.jobs search feed | Dresden office (AWS), plus intern jobs in Europe and Asia; may be empty some days |
+| NVIDIA, Intel, Micron, Samsung | Careers search API (Workday) | Intern/student job type, Europe and Asia only (Global companies board) |
+| SAP, Delivery Hero, Vattenfall | SmartRecruiters public API | SAP in Europe and Asia (also on the Dresden and Berlin boards); the others in Berlin |
 
 If a source fails or suddenly finds nothing, the daily run still saves the other sources' jobs, then fails so GitHub emails the repo owner.
 

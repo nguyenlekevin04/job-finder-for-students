@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from fetcher.classify import FIELD_LABELS, classify  # noqa: E402
 from fetcher.sources import (  # noqa: E402
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    pwc, smartrecruiters, tu_dresden,
+    pwc, smartrecruiters, tu_dresden, workday,
 )
 from fetcher.availability import UNKNOWN, decide  # noqa: E402
 from fetcher.push import send_alerts  # noqa: E402
@@ -41,8 +41,8 @@ PRODUCTION_PROJECT_REF = "ywurtulsjybbdfzqfowq"
 # Direct employer sources come first: the first link of a merged job is its "Apply now"
 # button, and the employer's own page beats a job-board copy.
 SOURCES = [
-    tu_dresden, fraunhofer, hzdr, infineon, globalfoundries, bosch, amazon, greenhouse, smartrecruiters,
-    deloitte, pwc, arbeitsagentur, arbeitnow,
+    tu_dresden, fraunhofer, hzdr, infineon, globalfoundries, *workday.TENANTS, bosch, amazon, greenhouse,
+    smartrecruiters, deloitte, pwc, arbeitsagentur, arbeitnow,
 ]
 
 # Hosts each source's posting links may point to (the host or a subdomain of it), taken
@@ -55,6 +55,7 @@ LINK_HOSTS = {
     "Infineon": ("jobs.infineon.com",),
     # Workday and SmartRecruiters domains are shared by all their customers: allow only these.
     "GlobalFoundries": ("globalfoundries.wd1.myworkdayjobs.com",),
+    **{t.NAME: (f"{t.host}.myworkdayjobs.com",) for t in workday.TENANTS},
     "Bosch": ("jobs.smartrecruiters.com",),
     "Amazon": ("amazon.jobs",),
     # Berlin employers' own job pages, hosted by their applicant tracking system.
@@ -266,6 +267,8 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
                 j["snippet"], j["englishFriendly"] = tags["snippet"], tags["englishFriendly"]
             # The same job posted for several cities shows on each of their boards.
             j["cities"] = board_cities(j["cities"], r)
+            if "global" in r.cities:  # a global company's role posted per country: name every place
+                j["location"] = " · ".join(dict.fromkeys([*j["location"].split(" · "), *r.location.split(" · ")]))
             # Hours and pay come only from the first posting: a later copy could invent them.
             j["fields"] = sorted(set(j["fields"]) | set(tags["fields"]), key=list(FIELD_LABELS).index)
             continue

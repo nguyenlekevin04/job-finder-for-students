@@ -1,6 +1,6 @@
 {
   "generatedAt": "2026-01-20T06:00:00+00:00",
-  "count": 6,
+  "count": 9,
   "sources": {
     "fixture": {
       "ok": true,
@@ -175,6 +175,96 @@
       ],
       "snippet": "React and TypeScript for a design tool.",
       "hoursMin": 25
+    },
+    {
+      "id": "e2e-nvidia-dl",
+      "title": "Deep Learning Research Intern",
+      "company": "NVIDIA",
+      "location": "Zurich, Switzerland · Shanghai, China",
+      "remote": false,
+      "type": "internship",
+      "types": [
+        "internship"
+      ],
+      "fields": [
+        "ai"
+      ],
+      "englishFriendly": true,
+      "postedAt": "2026-01-18",
+      "deadline": null,
+      "firstSeen": "2026-01-18",
+      "lastSeen": "2026-01-20",
+      "links": [
+        {
+          "source": "NVIDIA",
+          "url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/x"
+        }
+      ],
+      "snippet": "Global company role.",
+      "city": "global",
+      "cities": [
+        "global"
+      ]
+    },
+    {
+      "id": "e2e-nvidia-gpu",
+      "title": "GPU Software Intern",
+      "company": "NVIDIA",
+      "location": "Taipei, Taiwan",
+      "remote": false,
+      "type": "internship",
+      "types": [
+        "internship"
+      ],
+      "fields": [
+        "software"
+      ],
+      "englishFriendly": true,
+      "postedAt": "2026-01-18",
+      "deadline": null,
+      "firstSeen": "2026-01-18",
+      "lastSeen": "2026-01-20",
+      "links": [
+        {
+          "source": "NVIDIA",
+          "url": "https://nvidia.wd5.myworkdayjobs.com/NVIDIAExternalCareerSite/job/y"
+        }
+      ],
+      "snippet": "Global company role.",
+      "city": "global",
+      "cities": [
+        "global"
+      ]
+    },
+    {
+      "id": "e2e-sap-cloud",
+      "title": "Working Student Cloud Development",
+      "company": "SAP",
+      "location": "Walldorf, Germany",
+      "remote": false,
+      "type": "werkstudent",
+      "types": [
+        "werkstudent"
+      ],
+      "fields": [
+        "software"
+      ],
+      "englishFriendly": true,
+      "postedAt": "2026-01-18",
+      "deadline": null,
+      "firstSeen": "2026-01-18",
+      "lastSeen": "2026-01-20",
+      "links": [
+        {
+          "source": "SmartRecruiters",
+          "url": "https://jobs.smartrecruiters.com/SAPITBusinessSysteme/1"
+        }
+      ],
+      "snippet": "Global company role.",
+      "city": "global",
+      "cities": [
+        "global"
+      ]
     }
   ]
 }

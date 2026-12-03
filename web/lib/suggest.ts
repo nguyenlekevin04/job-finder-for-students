@@ -12,6 +12,7 @@ export const NEARBY: Record<Board, Board[]> = {
   leipzig: ["dresden", "berlin"],
   chemnitz: ["leipzig", "dresden"],
   berlin: ["leipzig", "dresden"],
+  global: ["dresden", "berlin"],
   remote: ["berlin", "dresden"],
 };
 

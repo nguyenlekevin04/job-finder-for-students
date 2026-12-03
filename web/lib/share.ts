@@ -1,6 +1,6 @@
 import { isNew } from "./format";
-import { boardPath, filtersToParams, type Filters } from "./filters";
-import { BOARD_LABELS, FIELD_LABELS, TYPE_LABELS, type Job } from "./types";
+import { boardPath, boardWhere, filtersToParams, type Filters } from "./filters";
+import { FIELD_LABELS, TYPE_LABELS, type Job } from "./types";
 
 /** A posting written in German: not marked English-friendly, and not one that says no German is needed. */
 export function isGermanPosting(job: Job): boolean {
@@ -32,7 +32,7 @@ export function digestJobs(jobs: Job[]): Job[] {
  */
 export function digestText(jobs: Job[], filters: Filters, origin: string): string {
   const picked = digestJobs(jobs);
-  const where = filters.city === "remote" ? "remote" : `in ${BOARD_LABELS[filters.city]}`;
+  const where = boardWhere(filters.city);
   const what = [...filters.types.map((t) => TYPE_LABELS[t]), ...filters.fields.map((f) => FIELD_LABELS[f])].join(", ");
   const params = filtersToParams({ ...filters, q: "", job: null, fresh: true, since: null }, filters.city);
   const boardUrl = `${origin}${boardPath(filters.city)}?${params}`;

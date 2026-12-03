@@ -7,7 +7,7 @@ import { feedbackHref } from "@/lib/legal";
 import { deadlineIcs } from "@/lib/ics";
 import { isGermanPosting, translateUrl } from "@/lib/share";
 import { ageLabel, daysUntil, formatDate, isNew, jobTerms } from "@/lib/format";
-import { AGGREGATORS, CITY_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job, type JobLink } from "@/lib/types";
+import { AGGREGATORS, BOARD_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job, type JobLink } from "@/lib/types";
 import { STATUS_LABELS, STATUSES, type AppStatus, type Application } from "@/lib/useApplications";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRightIcon, StarIcon } from "./Icons";
@@ -52,7 +52,9 @@ function applyLabel(link: JobLink): string {
 
 function jobPlace(job: Job): string {
   // A job open in several board cities lists them all, so a Leipzig student sees "Leipzig".
-  if (!job.remote && (job.cities?.length ?? 0) > 1) return job.cities!.map((c) => CITY_LABELS[c]).join(", ");
+  // Global companies' jobs already name their real places ("Zurich, Switzerland · Dresden, Germany").
+  const cities = job.cities ?? [];
+  if (!job.remote && cities.length > 1 && !cities.includes("global")) return cities.map((c) => BOARD_LABELS[c]).join(", ");
   if (!job.remote) return job.location;
   return job.location && !/remote/i.test(job.location) ? `Remote · ${job.location}` : "Remote";
 }
