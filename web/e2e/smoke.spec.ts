@@ -57,9 +57,24 @@ test("the global board lists global companies' jobs at their real places, with c
   await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
 });
 
-test("company chips show only on the global board", async ({ page }) => {
+test("company chips show only on the global and all boards", async ({ page }) => {
   await openBoard(page);
   await expect(page.getByRole("group", { name: "Companies" })).toHaveCount(0);
+});
+
+test("'All locations' comes first and lists every job exactly once", async ({ page }) => {
+  await openBoard(page);
+  const boards = page.getByRole("group", { name: "City" }).getByRole("button");
+  await expect(boards.first()).toHaveText(new RegExp(`^All locations${fixture.jobs.length}$`));
+  await boards.first().click();
+  await expect(page).toHaveURL(/\/all\/$/);
+  await expect(count(page)).toHaveText(new RegExp(`^${fixture.jobs.length} jobs`));
+  const ids = await page.locator('li[id^="row-"]').evaluateAll((rows) => rows.map((r) => r.id));
+  expect(ids.sort()).toEqual(fixture.jobs.map((j) => `row-${j.id}`).sort());
+  await expect(page.getByRole("group", { name: "Companies" })).toBeVisible();
+
+  await openBoard(page, "/all/");
+  await expect(page).toHaveTitle("All student tech jobs · dresden/jobs");
 });
 
 test("search narrows the list, syncs ?q= and clearing returns focus to the field", async ({ page }) => {

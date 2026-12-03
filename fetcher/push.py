@@ -19,7 +19,7 @@ import requests
 
 SITE = "https://dresden-jobs.vercel.app"
 BOARD_NAMES = {"dresden": "Dresden", "leipzig": "Leipzig", "chemnitz": "Chemnitz", "berlin": "Berlin", "global": "at global companies",
-               "remote": "remote"}
+               "remote": "remote", "all": "in all locations"}
 TYPE_NAMES = {"werkstudent": "Werkstudent", "internship": "internship", "thesis": "thesis"}
 # The push service says the subscription is gone (404/410), not ours (403) or malformed (400);
 # -1 = it couldn't be sent at all (bad keys, unknown host). All of these are deleted.
@@ -29,9 +29,9 @@ WELCOME = {"title": "Alerts are on", "body": "You'll get one notification a day 
 
 
 def on_board(job: dict, board: str) -> bool:
-    """Same rule as the website's inCity(): a board's own jobs (a city or "global"), or only remote jobs on "remote"."""
-    if board == "remote":
-        return bool(job.get("remote"))
+    """Same rule as the website's inCity(): a board's own jobs (a city or "global"), only remote jobs on "remote", all on "all"."""
+    if board in ("remote", "all"):
+        return board == "all" or bool(job.get("remote"))
     return not job.get("remote") and board in (job.get("cities") or [job.get("city") or "dresden"])
 
 
@@ -52,7 +52,7 @@ def board_url(sub: dict) -> str:
 
 def message(new: list[dict], sub: dict) -> dict:
     n = len(new)
-    where = BOARD_NAMES[sub["board"]] if sub["board"] in ("remote", "global") else f"in {BOARD_NAMES[sub['board']]}"
+    where = BOARD_NAMES[sub["board"]] if sub["board"] in ("remote", "global", "all") else f"in {BOARD_NAMES[sub['board']]}"
     kind = " / ".join(TYPE_NAMES[t] for t in sub.get("types") or []) or "student"
     titles = "; ".join(j["title"] for j in new[:3]) + (" …" if n > 3 else "")
     return {

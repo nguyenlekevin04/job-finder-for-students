@@ -8,6 +8,7 @@ export const FEW_RESULTS = 3;
 
 /** Boards worth suggesting from each board, nearest first. Remote is added for every city. */
 export const NEARBY: Record<Board, Board[]> = {
+  all: [], // already every job
   dresden: ["leipzig", "chemnitz"],
   leipzig: ["dresden", "berlin"],
   chemnitz: ["leipzig", "dresden"],
@@ -39,7 +40,7 @@ function boardIndex(allJobs: Job[], board: Board): SearchIndex {
  */
 export function otherBoards(allJobs: Job[], f: Filters, visible: (j: Job) => boolean = () => true): BoardSuggestion[] {
   if (f.company) return [];
-  const boards = [...NEARBY[f.city], ...(f.city === "remote" ? [] : (["remote"] as Board[]))];
+  const boards = [...NEARBY[f.city], ...(f.city === "remote" || f.city === "all" ? [] : (["remote"] as Board[]))];
   return boards
     .map((board) => {
       const jobs = allJobs.filter((j) => inCity(j, board) && visible(j));

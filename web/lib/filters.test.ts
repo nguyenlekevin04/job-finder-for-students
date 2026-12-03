@@ -237,4 +237,10 @@ describe("global board", () => {
     expect(boardTitle("global")).toBe("Student tech jobs at global companies");
     expect(boardTitle("berlin")).toBe("Student tech jobs in Berlin");
   });
+
+  it("the all board has every job once", () => {
+    const list = [job({ id: "be", city: "berlin" }), job({ id: "r", city: "", remote: true }), job({ id: "g", city: "global", cities: ["global"] })];
+    expect(list.filter((j) => inCity(j, "all")).map((j) => j.id)).toEqual(["be", "r", "g"]);
+    expect(boardTitle("all")).toBe("All student tech jobs");
+  });
 });

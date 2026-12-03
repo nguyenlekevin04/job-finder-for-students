@@ -146,9 +146,9 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     () => Object.fromEntries(BOARDS.map((b) => [b, allJobs.filter((j) => inCity(j, b)).length])),
     [allJobs],
   );
-  // Company chips on the global board: every company with jobs here, largest first.
+  // Company chips on the global and "all" boards: every company with jobs here, largest first.
   const companies = useMemo(() => {
-    if (filters.city !== "global") return [];
+    if (filters.city !== "global" && filters.city !== "all") return [];
     const counts = new Map<string, number>();
     for (const j of jobs) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -165,7 +165,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const companyElsewhere = useMemo(
     () =>
       filters.company
-        ? BOARDS.filter((b) => b !== filters.city)
+        ? BOARDS.filter((b) => b !== filters.city && b !== "all")
             .map((b) => [b, allJobs.filter((j) => j.company === filters.company && inCity(j, b)).length] as const)
             .filter(([, n]) => n > 0)
         : [],
@@ -244,13 +244,23 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
       {/* max-h + scroll so short screens can reach every filter; px/pb keep focus rings inside the scroll box */}
       <section className="lg:sticky lg:top-6 lg:-mx-1.5 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:px-1.5 lg:pb-1.5 lg:[scrollbar-color:var(--c-line)_transparent] lg:[scrollbar-width:thin]">
         <h1 className="text-[34px] leading-[0.98] font-semibold tracking-[-0.05em] text-balance sm:text-[42px] xl:text-[48px]">
-          Student tech jobs{filters.city === "remote" ? ", fully" : filters.city === "global" ? " at" : ", made in"}{" "}
+          Student tech jobs
+          {filters.city === "remote" ? ", fully" : filters.city === "global" ? " at" : filters.city === "all" ? ", in" : ", made in"}{" "}
           <span className="font-serif text-[1.12em] font-normal tracking-[-0.02em] text-orange-text">
-            {filters.city === "remote" ? "remote." : filters.city === "global" ? "global companies." : `${BOARD_LABELS[filters.city]}.`}
+            {filters.city === "remote"
+              ? "remote."
+              : filters.city === "global"
+                ? "global companies."
+                : `${filters.city === "all" ? "all locations" : BOARD_LABELS[filters.city]}.`}
           </span>
         </h1>
         <p className="mt-3 text-[17px] leading-snug text-muted">Student jobs in AI, data and software. Updated daily.</p>
-        <div role="group" aria-label="City" className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+        {/* Phones: one scrollable line, so seven boards don't push the first job below the fold. */}
+        <div
+          role="group"
+          aria-label="City"
+          className="mt-4 flex gap-x-5 gap-y-2 text-[15px] whitespace-nowrap max-sm:-mx-1.5 max-sm:overflow-x-auto max-sm:px-1.5 max-sm:pb-1.5 max-sm:[scrollbar-width:none] sm:flex-wrap"
+        >
           {BOARDS.map((c) => (
             <button
               key={c}

@@ -37,12 +37,17 @@ export const CITIES = ["dresden", "leipzig", "chemnitz", "berlin"] as const;
 export type City = (typeof CITIES)[number];
 export const CITY_LABELS: Record<City, string> = { dresden: "Dresden", leipzig: "Leipzig", chemnitz: "Chemnitz", berlin: "Berlin" };
 
-/** The boards a student can pick: one per city, global tech companies in Europe and Asia, and remote jobs. */
-export const BOARDS = [...CITIES, "global", "remote"] as const;
+/** The boards a student can pick: every job, one per city, global tech companies in Europe and Asia, and remote jobs. */
+export const BOARDS = ["all", ...CITIES, "global", "remote"] as const;
 export type Board = (typeof BOARDS)[number];
-/** A board a job names in `cities`; remote jobs are on "remote" through `remote` instead. */
-export type Place = Exclude<Board, "remote">;
-export const BOARD_LABELS: Record<Board, string> = { ...CITY_LABELS, global: "Global companies", remote: "Remote" };
+/** A board a job names in `cities`; remote jobs are on "remote" through `remote`, and every job is on "all". */
+export type Place = Exclude<Board, "remote" | "all">;
+export const BOARD_LABELS: Record<Board, string> = {
+  all: "All locations",
+  ...CITY_LABELS,
+  global: "Global companies",
+  remote: "Remote",
+};
 
 /** "none" = no German needed, "basic" = B1–B2, "fluent" = C1 or better. */
 export type GermanLevel = "none" | "basic" | "fluent";

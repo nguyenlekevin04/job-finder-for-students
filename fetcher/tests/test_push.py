@@ -113,3 +113,9 @@ def test_global_board():
     job = {"city": "dresden", "cities": ["dresden", "global"], "remote": False, "title": "Intern"}
     assert on_board(job, "global") and on_board(job, "dresden") and not on_board(job, "berlin")
     assert message([job], {"board": "global"})["title"] == "1 new student job at global companies"
+
+
+def test_all_board_has_every_job():
+    from fetcher.push import board_url, on_board
+    assert on_board({"city": "berlin"}, "all") and on_board({"city": "", "cities": [], "remote": True}, "all")
+    assert board_url({"board": "all"}).startswith("https://dresden-jobs.vercel.app/all/?")

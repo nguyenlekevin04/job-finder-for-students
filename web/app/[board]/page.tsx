@@ -5,7 +5,7 @@ import { LoadingList } from "@/components/States";
 import { boardTitle } from "@/lib/filters";
 import { BOARD_LABELS, BOARDS, type Board } from "@/lib/types";
 
-// One static page per board besides Dresden (the home page): /leipzig/, /chemnitz/, /berlin/, /global/, /remote/.
+// One static page per board besides Dresden (the home page): /leipzig/, /chemnitz/, /berlin/, /global/, /remote/, /all/.
 // Short links to share in a city's student groups, each with its own title and link preview.
 const OTHER_BOARDS = BOARDS.filter((b) => b !== "dresden");
 const OG_IMAGE = { url: "/og.png", width: 1200, height: 630, alt: "dresden/jobs: student tech jobs, updated daily" };
@@ -21,7 +21,9 @@ export async function generateMetadata({ params }: PageProps<"/[board]">): Promi
   const description =
     board === "remote"
       ? "Remote Werkstudent jobs, internships and theses in AI, data and software in Germany. Updated daily, no account needed."
-      : board === "global"
+      : board === "all"
+        ? "Every student tech job on the site in one list: Werkstudent jobs, internships and theses in AI, data and software in Dresden, Leipzig, Chemnitz, Berlin, at global companies and remote. Updated daily."
+        : board === "global"
         ? "Student jobs at global tech companies in Europe and Asia: internships, working student jobs and theses at NVIDIA, Intel, Infineon, SAP, Micron, Samsung and Amazon. Updated daily."
         : `Werkstudent jobs, internships and theses in AI, data and software in ${BOARD_LABELS[board]}. Updated daily, no account needed.`;
   return {

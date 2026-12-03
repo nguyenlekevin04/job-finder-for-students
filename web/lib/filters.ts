@@ -6,7 +6,7 @@ import { ALL_FIELDS, ALL_TYPES, BOARD_LABELS, BOARDS, type Board, type Field, ty
 export type Sort = "newest" | "company";
 
 export interface Filters {
-  city: Board; // a city's board (only jobs there), "global" (global companies) or "remote" (only remote jobs)
+  city: Board; // a city's board (only jobs there), "global" (global companies), "remote" (only remote jobs) or "all"
   q: string;
   types: JobType[];
   fields: Field[];
@@ -57,14 +57,14 @@ export function boardPath(board: Board): string {
   return board === "dresden" ? "/" : `/${board}/`;
 }
 
-/** "in Berlin", "at global companies" or "remote", for titles and shared text. */
+/** "in Berlin", "at global companies", "remote" or "in all locations", for titles and shared text. */
 export function boardWhere(board: Board): string {
-  return board === "remote" ? "remote" : board === "global" ? "at global companies" : `in ${BOARD_LABELS[board]}`;
+  return board === "remote" ? "remote" : board === "global" ? "at global companies" : `in ${board === "all" ? "all locations" : BOARD_LABELS[board]}`;
 }
 
 /** "Student tech jobs in Berlin": a board page's title. */
 export function boardTitle(board: Board): string {
-  return board === "remote" ? "Remote student tech jobs" : `Student tech jobs ${boardWhere(board)}`;
+  return board === "remote" ? "Remote student tech jobs" : board === "all" ? "All student tech jobs" : `Student tech jobs ${boardWhere(board)}`;
 }
 
 // `home` is the board the page itself shows (/berlin/ = berlin); a ?city= in the URL wins over it.
@@ -126,9 +126,9 @@ export function jobCities(job: Job): Place[] {
   return job.cities?.length ? job.cities : [(job.city || "dresden") as Place];
 }
 
-/** On this board: a job open in this city or at a global company (also when it names others), or on "remote" only remote jobs. */
+/** On this board: a job open in this city or at a global company (also when it names others), on "remote" only remote jobs, on "all" every job. */
 export function inCity(job: Job, board: Board): boolean {
-  return board === "remote" ? job.remote : !job.remote && jobCities(job).includes(board);
+  return board === "all" || (board === "remote" ? job.remote : !job.remote && jobCities(job).includes(board));
 }
 
 /** The posting says German B1–B2 is enough, or that no German is needed. */
