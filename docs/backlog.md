@@ -4,6 +4,17 @@ Owner: Otto (product owner). Ranked by value to students against effort. Free ti
 
 ## Now
 
+### Global companies board (Otto, 2026-12-03, shareholder direction: company first, Europe/Asia, no US)
+
+1. **Student roles at global tech companies in Europe and Asia** (M): As a CS/AI student who wants to start my career at a global tech company, I want one board of internships, working-student jobs and theses at companies like NVIDIA, Intel and SAP in Europe and Asia, grouped by company, so that I can find the brand I want without searching ten career sites.
+   - Acceptance: a new board "Global companies" (`/global/`, own title and link preview) next to the city boards. First cut, in this order: NVIDIA, Intel, Infineon, SAP, Micron, Samsung, Amazon. Same student types, fields and classifier as today (no HiWi, no PhD, no senior); hand check ≤ 1 wrong job in 20.
+   - Region is a country allowlist: EU/EEA, UK, Switzerland, Western Balkans; Asia = East, Southeast and South Asia plus Israel. Russia/Belarus, the Americas, Africa, Oceania and anything not on the list are left out. A random sample of 30 jobs on the board has 0 jobs outside the allowlist.
+   - Each row shows the real place ("Zurich, Switzerland"; German cities as today). A posting with several locations is kept if at least one is on the allowlist and shows only those; "Remote", "Multiple locations" or no country → dropped, never guessed.
+   - The board opens with one-tap company chips with job counts (`?company=`), largest first; a company with 0 jobs gets no chip. Jobs of these companies in our German cities also appear on their city boards as today.
+   - A company feed that fails or returns 0 raises the existing source alarm; the daily run stays on free tiers and within the CDN switch point (docs/capacity.md), with the cap the tech lead sets.
+   - Measure (Umami, counts only, privacy page updated): `/global/` page views vs. city boards, company chip taps, Apply clicks by company. After 4 weeks: if `/global/` gets under 10% of board views, we stop adding companies.
+   - Out of scope now: Europe/Asia filter (add when the board passes ~60 jobs; until then the place on each row is enough), Spotify and Adyen (next, few student roles), TSMC and Google (HTML only), Meta/Apple/Microsoft (not readable), visa/work-permit info abroad (the `/guide/` covers Germany only; link to it only on German jobs).
+
 ### MVP (from Lena's interview, 2026-10-31)
 
 Goal: a board a busy international student trusts and comes back to, as fast as possible. Each story ships to production on its own, in this order. Students never pay. **No account in the MVP**: everything stays in the browser, and alerts work by email with double opt-in.
