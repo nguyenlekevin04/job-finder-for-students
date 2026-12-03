@@ -1,0 +1,657 @@
+{
+ "jobs": [
+  {
+   "id": "e285a14e-4c03-4899-b180-f69276b5a8c9",
+   "title": "AI Deployment Strategist",
+   "department": "Professional Services",
+   "team": "Professional Services",
+   "employmentType": "FullTime",
+   "location": "JP-Tokyo",
+   "secondaryLocations": [],
+   "publishedAt": "2026-09-21T05:13:48.813+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": {
+    "postalAddress": {
+     "addressRegion": "Tokyo",
+     "addressCountry": "Japan",
+     "addressLocality": "Chuo-ku"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/snowflake/e285a14e-4c03-4899-b180-f69276b5a8c9",
+   "applyUrl": "https://jobs.ashbyhq.com/snowflake/e285a14e-4c03-4899-b180-f69276b5a8c9/application",
+   "descriptionPlain": "At Snowflake, we are powering the era of the agentic enterprise. To usher in this new era, we seek AI-native thinkers across every function who are energized by the opportunity to reinvent how they work. You don’t just use tools; you possess an innate curiosity, treating AI as a high-trust collaborator that is core to how you solve problems and accelerate your impact. We look for low-ego individua"
+  },
+  {
+   "id": "57131f28-cdf8-4776-aa87-8f9339e494ab",
+   "title": "Staff Software Engineer - Compiler & Spark Runtime ",
+   "department": "Engineering",
+   "team": "Engineering",
+   "employmentType": "FullTime",
+   "location": "US-CA-Menlo Park",
+   "secondaryLocations": [
+    {
+     "location": "US-WA-Bellevue",
+     "address": {
+      "postalAddress": {
+       "addressRegion": "Washington",
+       "addressCountry": "United States",
+       "addressLocality": "Bellevue"
+      }
+     }
+    }
+   ],
+   "publishedAt": "2026-11-13T02:57:31.163+00:00",
+   "isListed": true,
+   "isRemote": true,
+   "workplaceType": "Hybrid",
+   "address": {
+    "postalAddress": {
+     "addressRegion": "California",
+     "addressCountry": "United States",
+     "addressLocality": "Menlo Park"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/snowflake/57131f28-cdf8-4776-aa87-8f9339e494ab",
+   "applyUrl": "https://jobs.ashbyhq.com/snowflake/57131f28-cdf8-4776-aa87-8f9339e494ab/application",
+   "descriptionPlain": "At Snowflake, we are powering the era of the agentic enterprise. To usher in this new era, we seek AI-native thinkers across every function who are energized by the opportunity to reinvent how they work. You don’t just use tools; you possess an innate curiosity, treating AI as a high-trust collaborator that is core to how you solve problems and accelerate your impact. We look for low-ego individua"
+  },
+  {
+   "id": "3b5d54ca-741b-45ac-bd3f-31605a0d3541",
+   "title": "AI Platform Engineer",
+   "department": "Business Operations",
+   "team": "Business Operations",
+   "employmentType": "FullTime",
+   "location": "Remote, Global",
+   "secondaryLocations": [],
+   "publishedAt": "2026-07-31T18:56:39.246+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": null,
+   "jobUrl": "https://jobs.ashbyhq.com/supabase/3b5d54ca-741b-45ac-bd3f-31605a0d3541",
+   "applyUrl": "https://jobs.ashbyhq.com/supabase/3b5d54ca-741b-45ac-bd3f-31605a0d3541/application",
+   "descriptionPlain": "ABOUT SUPABASE\n\nSupabase is the Postgres development platform, built by developers for developers. We provide a complete backend solution including Database, Auth, Storage, Edge Functions, Realtime, and Vector Search. All services are deeply integrated and designed for growth.\n\n\n\nABOUT THE ROLE\n\nWe are hiring a AI Platform Engineer to build the execution layer for Supabase's internal AI systems.\n\n"
+  },
+  {
+   "id": "92208273-951b-4388-935b-037624fe1725",
+   "title": "Senior Solutions Engineer (Remote Europe)",
+   "department": "Sales",
+   "team": "Solutions Engineering",
+   "employmentType": "FullTime",
+   "location": "Germany",
+   "secondaryLocations": [
+    {
+     "location": "Bosnia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Bosnia"
+      }
+     }
+    },
+    {
+     "location": "Romania",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Romania"
+      }
+     }
+    },
+    {
+     "location": "Norway",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Norway"
+      }
+     }
+    },
+    {
+     "location": "Estonia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Estonia"
+      }
+     }
+    },
+    {
+     "location": "Latvia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Latvia"
+      }
+     }
+    },
+    {
+     "location": "Slovenia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Slovenia"
+      }
+     }
+    },
+    {
+     "location": "Italy",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Italy"
+      }
+     }
+    },
+    {
+     "location": "Netherlands",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Netherlands"
+      }
+     }
+    },
+    {
+     "location": "Hungary",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Hungary"
+      }
+     }
+    },
+    {
+     "location": "Moldova",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Moldova"
+      }
+     }
+    },
+    {
+     "location": "Kosovo",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Kosovo"
+      }
+     }
+    },
+    {
+     "location": "Portugal",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Portugal"
+      }
+     }
+    },
+    {
+     "location": "France",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "France"
+      }
+     }
+    },
+    {
+     "location": "Poland",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Poland"
+      }
+     }
+    },
+    {
+     "location": "Serbia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Serbia"
+      }
+     }
+    },
+    {
+     "location": "Austria",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Austria"
+      }
+     }
+    },
+    {
+     "location": "Finland",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Finland"
+      }
+     }
+    },
+    {
+     "location": "Montenegro",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Montenegro"
+      }
+     }
+    },
+    {
+     "location": "Albania",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Albania"
+      }
+     }
+    },
+    {
+     "location": "Lithuania",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Lithuania"
+      }
+     }
+    },
+    {
+     "location": "Slovakia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Slovakia"
+      }
+     }
+    },
+    {
+     "location": "Ireland",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Ireland"
+      }
+     }
+    },
+    {
+     "location": "Bulgaria",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Bulgaria"
+      }
+     }
+    },
+    {
+     "location": "Denmark",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Denmark"
+      }
+     }
+    },
+    {
+     "location": "Belgium",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Belgium"
+      }
+     }
+    },
+    {
+     "location": "Czech Republic",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Czech Republic"
+      }
+     }
+    },
+    {
+     "location": "United Kingdom",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "United Kingdom"
+      }
+     }
+    },
+    {
+     "location": "Croatia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Croatia"
+      }
+     }
+    },
+    {
+     "location": "Spain",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Spain"
+      }
+     }
+    },
+    {
+     "location": "Greece",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Greece"
+      }
+     }
+    },
+    {
+     "location": "Ukraine",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Ukraine"
+      }
+     }
+    },
+    {
+     "location": "Sweden",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Sweden"
+      }
+     }
+    }
+   ],
+   "publishedAt": "2026-11-26T16:16:41.328+00:00",
+   "isListed": true,
+   "isRemote": true,
+   "workplaceType": "Remote",
+   "address": {
+    "postalAddress": {
+     "addressCountry": "Germany"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725",
+   "applyUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725/application",
+   "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+  },
+  {
+   "id": "14729a35-9c9f-479e-860b-3d6c1348a2b0",
+   "title": "Fullstack Software Engineer (x/f/m) - Tech Foundations",
+   "department": "Engineering",
+   "team": "Engineering",
+   "employmentType": "FullTime",
+   "location": "Anywhere in France, Belgium, Spain",
+   "secondaryLocations": [],
+   "publishedAt": "2026-09-08T12:54:09.783+00:00",
+   "isListed": true,
+   "isRemote": null,
+   "workplaceType": null,
+   "address": {
+    "postalAddress": {
+     "addressRegion": "Europe",
+     "addressCountry": "European Union",
+     "addressLocality": "Europe"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/alan/14729a35-9c9f-479e-860b-3d6c1348a2b0",
+   "applyUrl": "https://jobs.ashbyhq.com/alan/14729a35-9c9f-479e-860b-3d6c1348a2b0/application",
+   "descriptionPlain": "HEALTH CAN’T WAIT. \n\nNot for symptoms to get worse. Not for a six‑month appointment. Not for a system to catch up. But that’s exactly how healthcare works today. You wait, until you can’t.\n\nAlan exists to end the wait.\n\nHealth is a universal right, and we believe this right can only become real when it’s coupled with prevention. We need to stop treating health as something we repair and start trea"
+  },
+  {
+   "id": "92208273-951b-4388-935b-037624fe1725",
+   "title": "Senior Solutions Engineer (Remote Europe)",
+   "department": "Sales",
+   "team": "Solutions Engineering",
+   "employmentType": "FullTime",
+   "location": "Germany",
+   "secondaryLocations": [
+    {
+     "location": "Bosnia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Bosnia"
+      }
+     }
+    },
+    {
+     "location": "Romania",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Romania"
+      }
+     }
+    },
+    {
+     "location": "Norway",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Norway"
+      }
+     }
+    },
+    {
+     "location": "Estonia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Estonia"
+      }
+     }
+    },
+    {
+     "location": "Latvia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Latvia"
+      }
+     }
+    },
+    {
+     "location": "Slovenia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Slovenia"
+      }
+     }
+    },
+    {
+     "location": "Italy",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Italy"
+      }
+     }
+    },
+    {
+     "location": "Netherlands",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Netherlands"
+      }
+     }
+    },
+    {
+     "location": "Hungary",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Hungary"
+      }
+     }
+    },
+    {
+     "location": "Moldova",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Moldova"
+      }
+     }
+    },
+    {
+     "location": "Kosovo",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Kosovo"
+      }
+     }
+    },
+    {
+     "location": "Portugal",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Portugal"
+      }
+     }
+    },
+    {
+     "location": "France",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "France"
+      }
+     }
+    },
+    {
+     "location": "Poland",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Poland"
+      }
+     }
+    },
+    {
+     "location": "Serbia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Serbia"
+      }
+     }
+    },
+    {
+     "location": "Austria",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Austria"
+      }
+     }
+    },
+    {
+     "location": "Finland",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Finland"
+      }
+     }
+    },
+    {
+     "location": "Montenegro",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Montenegro"
+      }
+     }
+    },
+    {
+     "location": "Albania",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Albania"
+      }
+     }
+    },
+    {
+     "location": "Lithuania",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Lithuania"
+      }
+     }
+    },
+    {
+     "location": "Slovakia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Slovakia"
+      }
+     }
+    },
+    {
+     "location": "Ireland",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Ireland"
+      }
+     }
+    },
+    {
+     "location": "Bulgaria",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Bulgaria"
+      }
+     }
+    },
+    {
+     "location": "Denmark",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Denmark"
+      }
+     }
+    },
+    {
+     "location": "Belgium",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Belgium"
+      }
+     }
+    },
+    {
+     "location": "Czech Republic",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Czech Republic"
+      }
+     }
+    },
+    {
+     "location": "United Kingdom",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "United Kingdom"
+      }
+     }
+    },
+    {
+     "location": "Croatia",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Croatia"
+      }
+     }
+    },
+    {
+     "location": "Spain",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Spain"
+      }
+     }
+    },
+    {
+     "location": "Greece",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Greece"
+      }
+     }
+    },
+    {
+     "location": "Ukraine",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Ukraine"
+      }
+     }
+    },
+    {
+     "location": "Sweden",
+     "address": {
+      "postalAddress": {
+       "addressCountry": "Sweden"
+      }
+     }
+    }
+   ],
+   "publishedAt": "2026-11-26T16:16:41.328+00:00",
+   "isListed": true,
+   "isRemote": true,
+   "workplaceType": "Remote",
+   "address": {
+    "postalAddress": {
+     "addressCountry": "Germany"
+    }
+   },
+   "jobUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725",
+   "applyUrl": "https://jobs.ashbyhq.com/n8n/92208273-951b-4388-935b-037624fe1725/application",
+   "descriptionPlain": "The AI orchestration of your wildest imagination.\n\nn8n is the open workflow orchestration platform built for the new era of AI. We give technical teams the freedom of code with the speed of no-code, so they can automate faster, smarter, and without limits. Backed by a fiercely inventive community and 500+ builder-approved integrations, we’re changing the way people bring systems together and scale"
+  }
+ ]
+}

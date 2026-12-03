@@ -38,7 +38,7 @@ def _request(url: str, *, headers: dict | None = None, params: dict | None = Non
     raise last_err  # type: ignore[misc]
 
 
-MAX_BYTES = 15_000_000  # the largest real reply is ~2 MB; a giant one must not exhaust the runner's memory
+MAX_BYTES = 40_000_000  # the largest real reply is ~15 MB (OpenAI's Ashby board); a giant one must not exhaust memory
 READ_SECONDS = 60  # a reply that drips in slower than this is cut off (the timeout only bounds gaps)
 
 

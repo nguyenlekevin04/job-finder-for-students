@@ -11,7 +11,7 @@ Architecture style in one line: a **3-tier** system (static site → read-only R
 ```mermaid
 flowchart LR
   subgraph Sources["Job sources (third party)"]
-    E["Employers & institutes<br/>Infineon, GlobalFoundries, Bosch, Amazon, SAP,<br/>NVIDIA, Intel, Micron, Samsung,<br/>Fraunhofer, HZDR, TU Dresden"]
+    E["Employers & institutes<br/>Infineon, GlobalFoundries, Bosch, Amazon, SAP,<br/>NVIDIA, Intel, Micron, Samsung,<br/>unicorns on Greenhouse, Lever, Ashby,<br/>Fraunhofer, HZDR, TU Dresden"]
     A["Aggregators<br/>Arbeitsagentur, Arbeitnow"]
   end
   subgraph GH["GitHub Actions"]
