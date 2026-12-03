@@ -21,6 +21,7 @@ def test_region_of(country, region):
     ("China, Shanghai", None, False, "Shanghai, China"),            # Workday: country first
     ("Penang, Malaysia - Grande", None, False, "Penang, Malaysia"),  # Micron: country after the city
     ("Fab 10N/X, Singapore", None, False, "Singapore"),              # a site name is no city
+    ("MSB, Singapore", None, False, "Singapore"),                    # nor a site code
     ("Hiroshima - Fab 15, Japan", None, False, "Hiroshima, Japan"),
     ("Munich, BY, DE", None, True, "Munich, Germany"),               # Infineon: ISO codes
     ("SG", None, True, "Singapore"),

@@ -93,7 +93,7 @@ def make_job(t: Tenant, p: dict, found: list[str], description: str, posted: str
 
 
 def fetch(t: Tenant) -> list[Job]:
-    facet = student_facet(post_json(f"{t.api}/jobs", {"appliedFacets": {}, "limit": 1, "offset": 0, "searchText": ""}))
+    facet = student_facet(post_json(f"{t.api}/jobs", {"appliedFacets": {}, "limit": PAGE, "offset": 0, "searchText": ""}))
     if not facet:  # without it the whole company list (thousands) would be read
         raise RuntimeError(f"{t.NAME}: no intern/student job type on the site; check the Workday facets")
     rows: list[dict] = []

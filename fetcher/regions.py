@@ -69,8 +69,8 @@ def place(location: str, country: str | None = None, codes: bool = False) -> str
     "Munich, BY, DE"). When the source states the `country` separately, that decides; otherwise
     the part naming an allowlisted country does. Two-letter parts count as countries only with
     `codes` (a source that writes ISO codes), so "Meridian, ID" never reads as Indonesia. The city
-    is the part on the far side from the country; parts with digits ("Fab 10N/X") or without
-    Latin letters are left out.
+    is the part on the far side from the country; parts with digits ("Fab 10N/X"), all-caps site
+    codes ("MSB") and parts without Latin letters are left out.
     """
     parts = [p.strip() for p in re.split(r",|\s+-\s+", location or "") if p.strip()]
     found = [(i, c) for i, p in enumerate(parts) if (c := country_code(p)) and (codes or len(p) > 2)]
@@ -79,7 +79,7 @@ def place(location: str, country: str | None = None, codes: bool = False) -> str
         return None
     idx = next((i for i, c in found if c == code), None)
     others = parts[:1] if idx is None or idx > 0 else parts[1:][-1:]
-    city = next((p for p in others if re.search(r"[A-Za-z]", p) and not re.search(r"\d", p)
+    city = next((p for p in others if re.search(r"[a-z]", p) and not re.search(r"\d", p)
                  and p.lower() != "remote"), None)
     name = country_name(code)
     return name if not city or city.lower() == name.lower() else f"{city}, {name}"
