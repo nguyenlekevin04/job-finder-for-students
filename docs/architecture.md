@@ -48,7 +48,7 @@ Three properties define the design:
 | Database | Supabase (`supabase/schema.sql`) | Two tables, RLS: anyone reads, only the service role writes |
 | Website | `web/` (Next.js 16 static export) | Board, filters, saved jobs, legal pages; all client-side |
 | CI/CD | `.github/workflows/`, Vercel Git integration | Tests on every PR; daily fetch; deploys on push |
-| Legacy forward | `render.yaml`, `web/lib/legacyHost.ts` | Old addresses (Render, dresden-jobs.vercel.app) forward to internstack.vercel.app, carrying every `dsj:` key (remove after 2027-03-31) |
+| Legacy forward | `render.yaml`, `web/lib/legacyHost.ts` | Old addresses (Render, dresden-jobs.vercel.app) forward to internstack.vercel.app, carrying every `dsj:` key (remove after 2027-03-31). **The import trusts referrers from both old names: `dresden-jobs.vercel.app` and `dresden-student-jobs.onrender.com` must stay attached to our accounts until the import code is removed; never release either name before that** (docs/security.md, attack #6) |
 
 ### 2.1 Fetcher pipeline (`fetcher/main.py`)
 

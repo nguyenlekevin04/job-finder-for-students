@@ -8,7 +8,8 @@
 // from an old address (document.referrer), so a crafted link can't plant data. It never overwrites
 // a key the new address already has, keeps only bookmarks whose links are all https, accepts only
 // "dark"/"light" as the theme, and ignores more than MAX characters.
-// Remove after 2027-03-31 (and delete the Render site and the old Vercel domain).
+// Remove after 2027-03-31, and only then delete the Render site and the old Vercel domain: while this
+// import is live, whoever owned either old name could plant data here (docs/security.md, attack #6).
 
 export const NEW_ORIGIN = "https://internstack.vercel.app";
 export const OLD_ORIGINS = ["https://dresden-student-jobs.onrender.com", "https://dresden-jobs.vercel.app"];

@@ -115,6 +115,14 @@ def job_id(title: str, company: str) -> str:
     return hashlib.sha1(key.encode()).hexdigest()[:12]
 
 
+BIDI = re.compile("[\u202a-\u202e\u2066-\u2069]")  # text-direction overrides
+MAX_LOCATION = 200
+
+
+def one_line(text: str) -> str:
+    return re.sub(r"\s+", " ", BIDI.sub("", text)).strip()
+
+
 def is_globalfoundries(company: str) -> bool:
     c = norm_company(company)
     return c == "globalfoundries" or c.startswith("globalfoundries ")
@@ -244,7 +252,11 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
         if not safe_link(r.source, r.url):
             rejected[r.source] += 1
             continue
-        r.title = re.sub(r"\s+", " ", strip_company_prefix(r.title, r.company)).strip()
+        # One line each, without bidi controls: a company name with line breaks could forge lines in
+        # the shared digest text (Kevin, attack #4), and U+202E could flip how a title reads (#6).
+        r.company = one_line(r.company)
+        r.title = one_line(strip_company_prefix(r.title, r.company))
+        r.location = one_line(r.location)[:MAX_LOCATION]
         tags = classify(r)
         if not tags:
             continue
@@ -268,17 +280,16 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             # The same job posted for several cities shows on each of their boards.
             j["cities"] = board_cities(j["cities"], r)
             if "global" in r.cities:  # a global company's role posted per country: name every place
-                j["location"] = " · ".join(dict.fromkeys([*j["location"].split(" · "), *r.location.split(" · ")]))
+                places = dict.fromkeys([*j["location"].split(" · "), *r.location.split(" · ")])
+                j["location"] = " · ".join(places)[:MAX_LOCATION]
             # Hours and pay come only from the first posting: a later copy could invent them.
             j["fields"] = sorted(set(j["fields"]) | set(tags["fields"]), key=list(FIELD_LABELS).index)
             continue
         jobs[jid] = {
             "id": jid,
-            "title": re.sub(r"\s+", " ", r.title).strip(),
-            # One line each: a job board's company name with line breaks could forge lines in
-            # the shared digest text (Kevin, attack #4).
-            "company": re.sub(r"\s+", " ", r.company).strip(),
-            "location": re.sub(r"\s+", " ", r.location).strip(),
+            "title": r.title,
+            "company": r.company,
+            "location": r.location,
             "city": r.city,
             "cities": board_cities([], r),
             "remote": r.remote,

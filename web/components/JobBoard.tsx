@@ -151,7 +151,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     if (filters.city !== "global" && filters.city !== "all") return [];
     const counts = new Map<string, number>();
     for (const j of jobs) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
-    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    // The 20 largest: "All locations" has hundreds of employers; "All jobs at …" in a job still reaches the rest.
+    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
   }, [jobs, filters.city]);
   const index = useMemo(() => (jobs.length ? makeIndex(jobs) : null), [jobs]);
   const matching = useMemo(() => applyFilters(jobs, filters, index), [jobs, filters, index]);

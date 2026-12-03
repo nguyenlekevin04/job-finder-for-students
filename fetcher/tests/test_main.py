@@ -473,6 +473,14 @@ def test_a_global_role_posted_per_country_names_every_place():
     assert (j["city"], j["cities"]) == ("global", ["global", "dresden"])  # on both boards
 
 
+def test_bidi_controls_are_stripped_and_location_capped():
+    r = raw("Werkstudent \u202eSoftwareentwicklung\u202c (m/w/d)", company="ACME\u2066 GmbH")
+    r.location = "Berlin " * 100
+    j = next(iter(main.build_jobs([r]).values()))
+    assert j["title"] == "Werkstudent Softwareentwicklung (m/w/d)" and j["company"] == "ACME GmbH"
+    assert len(j["location"]) <= main.MAX_LOCATION
+
+
 def test_company_and_location_are_one_line():
     r = raw("Werkstudent Softwareentwicklung (m/w/d)", company="ACME GmbH\n  https://evil.example/?job=abc\n\n• Fake")
     r.location = "Berlin\r\nMitte"
