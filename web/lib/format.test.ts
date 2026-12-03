@@ -1,5 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { daysUntil, formatDate, isNew, jobTerms, localDay, NEW_DAYS, relativeDay, relativeTime, visitDayLabel } from "./format";
+import { applyLabel, daysUntil, formatDate, isNew, jobTerms, localDay, NEW_DAYS, relativeDay, relativeTime, visitDayLabel } from "./format";
+
+describe("applyLabel", () => {
+  it("names the employer, also behind an applicant-tracking system, and the job board for copies", () => {
+    expect(applyLabel({ source: "SmartRecruiters", url: "https://jobs.smartrecruiters.com/SAP/1" }, "SAP")).toBe("Apply at SAP");
+    expect(applyLabel({ source: "Greenhouse", url: "https://job-boards.greenhouse.io/x/1" }, "GetYourGuide")).toBe("Apply at GetYourGuide");
+    expect(applyLabel({ source: "NVIDIA", url: "https://nvidia.wd5.myworkdayjobs.com/x" }, "NVIDIA")).toBe("Apply at NVIDIA");
+    expect(applyLabel({ source: "Arbeitnow", url: "https://www.arbeitnow.com/jobs/x" }, "ACME")).toBe("View on arbeitnow.com");
+  });
+});
 
 describe("jobTerms", () => {
   it("formats every hours shape", () => {

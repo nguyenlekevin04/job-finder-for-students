@@ -1,4 +1,15 @@
-import type { Job } from "./types";
+import { AGGREGATORS, ATS, type Job, type JobLink } from "./types";
+
+/** Say where the button leads: the employer's own site (also when an ATS hosts it), or a job board's copy. */
+export function applyLabel(link: JobLink, company: string): string {
+  if (ATS.includes(link.source)) return `Apply at ${company}`;
+  if (!AGGREGATORS.includes(link.source)) return `Apply at ${link.source}`;
+  try {
+    return `View on ${new URL(link.url).hostname.replace(/^www\./, "")}`;
+  } catch {
+    return `View on ${link.source}`;
+  }
+}
 
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 const dateFmt = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

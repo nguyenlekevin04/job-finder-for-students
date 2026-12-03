@@ -55,6 +55,10 @@ test("the global board lists global companies' jobs at their real places, with c
   await chips.first().click(); // "All companies" clears it too
   await expect(page).not.toHaveURL(/company=/);
   await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
+
+  // SAP's own page is hosted by SmartRecruiters: the button names SAP.
+  await row(page, "Working Student Cloud Development").click();
+  await expect(page.getByRole("link", { name: "Apply at SAP" })).toBeVisible();
 });
 
 test("company chips show only on the global and all boards", async ({ page }) => {
