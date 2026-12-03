@@ -1,38 +1,47 @@
-// The site moved from Render to Vercel. Render still serves the old address
-// (dresden-student-jobs.onrender.com) and can't redirect on its free plan
-// through our tooling, so the page forwards itself before first paint.
+// The site moved twice: Render (dresden-student-jobs.onrender.com) -> Vercel (dresden-jobs.vercel.app)
+// -> internstack.vercel.app. The old addresses still serve the site but can't redirect through our
+// tooling, so the page forwards itself before first paint.
 //
-// Bookmarks and the theme live in localStorage, which belongs to one address.
-// The old address passes them along in the URL hash; the new one imports them
-// only when the visitor really came from the old address (document.referrer),
-// so a crafted link can't plant bookmarks, and only https job links are kept.
-// Remove after 2027-01-31 (and delete the Render site).
+// Everything the site keeps (bookmarks, applications, saved searches, hidden jobs, theme, …) lives in
+// localStorage under "dsj:" keys, which belong to one address. The old address passes them along in
+// the URL hash (never sent to a server); the new one imports them only when the visitor really came
+// from an old address (document.referrer), so a crafted link can't plant data. It never overwrites
+// a key the new address already has, keeps only bookmarks whose links are all https, accepts only
+// "dark"/"light" as the theme, and ignores more than MAX characters.
+// Remove after 2027-03-31 (and delete the Render site and the old Vercel domain).
 
-export const NEW_ORIGIN = "https://dresden-jobs.vercel.app";
-export const OLD_ORIGIN = "https://dresden-student-jobs.onrender.com";
+export const NEW_ORIGIN = "https://internstack.vercel.app";
+export const OLD_ORIGINS = ["https://dresden-student-jobs.onrender.com", "https://dresden-jobs.vercel.app"];
+export const MAX = 200_000; // characters of carried data, before URL encoding
 
 export const moveScript = `(function(){
-var B="dsj:bookmarks:v1",T="dsj:theme",P="#dsj-move=";
-if(location.origin===${JSON.stringify(OLD_ORIGIN)}){
+var O=${JSON.stringify(OLD_ORIGINS)},P="#dsj-move=",B="dsj:bookmarks:v1",T="dsj:theme",MAX=${MAX};
+if(O.indexOf(location.origin)>=0){
   var d={};
-  try{d.b=localStorage.getItem(B);d.t=localStorage.getItem(T)}catch(e){}
-  location.replace(${JSON.stringify(NEW_ORIGIN)}+location.pathname+location.search+P+encodeURIComponent(JSON.stringify(d)));
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k&&k.indexOf("dsj:")===0)d[k]=localStorage.getItem(k)}}catch(e){}
+  var s=JSON.stringify(d);
+  location.replace(${JSON.stringify(NEW_ORIGIN)}+location.pathname+location.search+(s.length>2&&s.length<=MAX?P+encodeURIComponent(s):""));
   return;
 }
 if(location.hash.indexOf(P)!==0)return;
 var h=location.hash.slice(P.length);
 history.replaceState(null,"",location.pathname+location.search);
-if(document.referrer.indexOf(${JSON.stringify(OLD_ORIGIN + "/")})!==0)return;
+if(!O.some(function(o){return document.referrer.indexOf(o+"/")===0}))return;
 try{
   var m=JSON.parse(decodeURIComponent(h));
-  if(m.b){
-    var cur=JSON.parse(localStorage.getItem(B)||"{}"),inc=JSON.parse(m.b);
-    for(var k in inc){
-      var j=inc[k];
-      if(!cur[k]&&j&&j.links&&j.links.length&&j.links.every(function(l){return/^https:\\/\\//.test(l.url)}))cur[k]=j;
-    }
-    localStorage.setItem(B,JSON.stringify(cur));
+  if(JSON.stringify(m).length>MAX)return;
+  if(m.b)m[B]=m.b;if(m.t)m[T]=m.t; // the Render site's older format
+  for(var k in m){
+    var v=m[k];
+    if(k.indexOf("dsj:")!==0||typeof v!=="string")continue;
+    if(k===B){
+      var cur=JSON.parse(localStorage.getItem(B)||"{}"),inc=JSON.parse(v);
+      for(var id in inc){
+        var j=inc[id];
+        if(!cur[id]&&j&&j.links&&j.links.length&&j.links.every(function(l){return/^https:\\/\\//.test(l.url)}))cur[id]=j;
+      }
+      localStorage.setItem(B,JSON.stringify(cur));
+    }else if(localStorage.getItem(k)===null&&(k!==T||v==="dark"||v==="light"))localStorage.setItem(k,v);
   }
-  if((m.t==="dark"||m.t==="light")&&!localStorage.getItem(T))localStorage.setItem(T,m.t);
 }catch(e){}
 })()`;

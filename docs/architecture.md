@@ -1,6 +1,6 @@
 # Architecture
 
-dresden/jobs is a job board for student roles (Werkstudent, internship, thesis) in AI, data and computer science around Dresden. This document describes how the system is built and why. For day-to-day commands see `CLAUDE.md`; for the team process see `docs/workflow.md`.
+internstack is a job board for student roles (Werkstudent, internship, thesis) in AI, data and computer science around Dresden. This document describes how the system is built and why. For day-to-day commands see `CLAUDE.md`; for the team process see `docs/workflow.md`.
 
 Last updated: 2026-10-30 (after sprint 3).
 
@@ -22,10 +22,10 @@ flowchart LR
     P[("production<br/>jobs, fetch_runs")]
   end
   subgraph V["Vercel (static CDN)"]
-    PROD["dresden-jobs.vercel.app<br/>(main)"]
+    PROD["internstack.vercel.app<br/>(main)"]
     PREV["PR previews, not part of the flow<br/>(login, noindex)"]
   end
-  R["Render (legacy)<br/>forwards to Vercel"]
+  R["Render, dresden-jobs.vercel.app (legacy)<br/>forward to internstack.vercel.app"]
   U(("Student's browser"))
 
   E & A --> F
@@ -48,7 +48,7 @@ Three properties define the design:
 | Database | Supabase (`supabase/schema.sql`) | Two tables, RLS: anyone reads, only the service role writes |
 | Website | `web/` (Next.js 16 static export) | Board, filters, saved jobs, legal pages; all client-side |
 | CI/CD | `.github/workflows/`, Vercel Git integration | Tests on every PR; daily fetch; deploys on push |
-| Legacy forward | `render.yaml`, `web/lib/legacyHost.ts` | Old Render address forwards to Vercel, carrying bookmarks (remove after 2027-01-31) |
+| Legacy forward | `render.yaml`, `web/lib/legacyHost.ts` | Old addresses (Render, dresden-jobs.vercel.app) forward to internstack.vercel.app, carrying every `dsj:` key (remove after 2027-03-31) |
 
 ### 2.1 Fetcher pipeline (`fetcher/main.py`)
 
@@ -142,7 +142,7 @@ Every link of every job gets a state, then every job a verdict.
 | | Development | Production |
 |---|---|---|
 | Code | feature branch | `main` branch |
-| Site | `npm run dev` / local build | dresden-jobs.vercel.app |
+| Site | `npm run dev` / local build | internstack.vercel.app |
 | Database | `web/public/jobs.json` (or the project in `web/.env.local`) | production Supabase |
 | Who writes data | developer's local fetch (never production) | **only** the scheduled/dispatched Action with `ALLOW_PRODUCTION_WRITE=1` |
 

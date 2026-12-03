@@ -104,7 +104,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   useEffect(() => {
     const prefix = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging" ? "[STAGING] " : "";
     const where = boardTitle(filters.city);
-    document.title = `${prefix}${filters.city === "dresden" ? "dresden/jobs · " + where : where + " · dresden/jobs"}`;
+    document.title = `${prefix}${filters.city === "dresden" ? "internstack · Student tech jobs" : where + " · internstack"}`;
   }, [filters.city]);
 
   const update = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));

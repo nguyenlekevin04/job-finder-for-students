@@ -16,7 +16,7 @@ export function SiteHeader() {
     <header className="mx-auto w-full max-w-7xl px-4 sm:px-8 lg:px-10">
       <div className="flex h-[68px] items-center justify-between gap-3 border-b border-line">
         <Link href="/" className="focus-ring rounded text-[19px] font-bold tracking-[-0.035em]">
-          dresden<span className="text-orange">/</span>jobs
+          intern<span className="text-orange">/</span>stack
         </Link>
         <nav className="flex items-center gap-1 sm:gap-5">
           <Link

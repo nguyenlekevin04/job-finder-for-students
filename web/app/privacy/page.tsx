@@ -9,7 +9,7 @@ import { LEGAL_PLACEHOLDERS, OPERATOR } from "@/lib/legal";
 // and the legal basis for transfers outside the EU (Data Privacy Framework / SCCs).
 
 export const metadata: Metadata = {
-  title: "Privacy", // layout template adds " · dresden/jobs"
+  title: "Privacy", // layout template adds " · internstack"
   // Keep the operator's name and address out of search results; the page stays reachable from the footer.
   robots: { index: false, follow: true },
 };

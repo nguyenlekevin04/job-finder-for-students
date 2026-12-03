@@ -1,8 +1,8 @@
-# Dresden Student Tech Jobs
+# internstack
 
 Werkstudent, internship and thesis positions in **AI, ML, Computer Science and related fields** around Dresden (plus remote roles in Germany), collected every morning from several sources and shown on one searchable page.
 
-**Live:** https://dresden-jobs.vercel.app
+**Live:** https://internstack.vercel.app
 
 How it's built: [docs/architecture.md](docs/architecture.md).
 

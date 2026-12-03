@@ -50,7 +50,7 @@ def test_only_new_jobs_and_at_most_once_a_day(monkeypatch):
     assert store.sent_to == ["fresh"]
     endpoint, payload = payloads[0]
     assert payload["title"] == "1 new student job in Berlin"
-    assert payload["url"].startswith("https://dresden-jobs.vercel.app/berlin/?") and "new=1" in payload["url"]
+    assert payload["url"].startswith("https://internstack.vercel.app/berlin/?") and "new=1" in payload["url"]
 
 
 def test_gone_subscriptions_are_removed_and_errors_counted(monkeypatch):
@@ -71,7 +71,7 @@ def test_message_wording():
     m = push.message([job(str(i)) for i in range(5)], sub("x", board="remote", types=["thesis"], fields=["ai"]))
     assert m["title"] == "5 new thesis jobs remote"
     assert m["body"].endswith("…")
-    assert "type=thesis" in m["url"] and "field=ai" in m["url"] and m["url"].startswith("https://dresden-jobs.vercel.app/remote/")
+    assert "type=thesis" in m["url"] and "field=ai" in m["url"] and m["url"].startswith("https://internstack.vercel.app/remote/")
 
 
 def test_one_broken_subscription_never_stops_the_others(monkeypatch):
@@ -118,4 +118,4 @@ def test_global_board():
 def test_all_board_has_every_job():
     from fetcher.push import board_url, on_board
     assert on_board({"city": "berlin"}, "all") and on_board({"city": "", "cities": [], "remote": True}, "all")
-    assert board_url({"board": "all"}).startswith("https://dresden-jobs.vercel.app/all/?")
+    assert board_url({"board": "all"}).startswith("https://internstack.vercel.app/all/?")

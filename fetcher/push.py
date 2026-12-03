@@ -17,7 +17,7 @@ from urllib.parse import urlencode
 
 import requests
 
-SITE = "https://dresden-jobs.vercel.app"
+SITE = "https://internstack.vercel.app"
 BOARD_NAMES = {"dresden": "Dresden", "leipzig": "Leipzig", "chemnitz": "Chemnitz", "berlin": "Berlin", "global": "at global companies",
                "remote": "remote", "all": "in all locations"}
 TYPE_NAMES = {"werkstudent": "Werkstudent", "internship": "internship", "thesis": "thesis"}

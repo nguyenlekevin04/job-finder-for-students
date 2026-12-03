@@ -13,7 +13,7 @@ This is **authorized testing of the team's own project**. Stay inside these limi
 
 - **In scope:**
   - The repository at /Users/kevinlenguyen/job-finder-for-students (code, workflows, config, git history).
-  - The production site `https://dresden-jobs.vercel.app` and PR preview sites (`*-kevin-nguyen1.vercel.app`), **read-only** (GET requests, viewing pages and headers).
+  - The production site `https://internstack.vercel.app` and PR preview sites (`*-kevin-nguyen1.vercel.app`), **read-only** (GET requests, viewing pages and headers).
 - **Production database** (`ywurtulsjybbdfzqfowq`, the only database in use; there is no staging project any more): **read-only** checks with the public key only (e.g. which tables or columns are readable). Anonymous write, delete, update or RPC attempts are allowed only to prove they are **refused**; use obviously fake test values and **never** write real data. If an attempt unexpectedly succeeds, stop, don't repeat it, and report it at once as critical with exactly what to remove.
 - **Never:**
   - Denial of service, load tests or brute force. Stay under about 60 requests per minute in total.

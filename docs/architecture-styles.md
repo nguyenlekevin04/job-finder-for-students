@@ -1,6 +1,6 @@
 # Architecture styles: monolith, n-tier, microservices
 
-This document explains three common ways to structure software, how they compare, and where dresden/jobs fits. The concrete design of this project is in `docs/architecture.md`.
+This document explains three common ways to structure software, how they compare, and where internstack fits. The concrete design of this project is in `docs/architecture.md`.
 
 The three styles answer two different questions, which is the first thing to get right:
 - **Monolith vs microservices** is about **deployment**: is the backend built and released as one unit, or as many independent services?
@@ -110,7 +110,7 @@ flowchart LR
 
 **Rule of thumb used by most senior architects:** start with a **well-structured (modular) monolith**, often layered n-tier inside. Split out a service only when there is a concrete reason that justifies the cost: one part needs very different scaling, separate teams keep blocking each other, or a part needs a different release cadence or technology.
 
-## 5. Where dresden/jobs fits
+## 5. Where internstack fits
 
 Our system is a **3-tier architecture** with a **modular monolith** as its only custom backend, plus **managed services** for everything else. It isn't microservices.
 

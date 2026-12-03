@@ -32,6 +32,6 @@ Team agents live in `.claude/agents/`. If they aren't available as agent types, 
    1. **Production prerequisites first, before merging:**
       - Schema changes: if `git diff origin/main...<branch> -- supabase/schema.sql` isn't empty, apply the new statements to the production project (the Supabase MCP is bound to production) and verify with a read-only REST select. Code that selects new columns breaks the site and the daily fetch if this is skipped.
       - New `NEXT_PUBLIC_*` variables in the Production environment in Vercel.
-   2. `gh pr merge <n> --merge`. Wait for the Vercel production deployment, then check `https://dresden-jobs.vercel.app`: it loads, it reads the production Supabase project, there's no STAGING banner, and the Saved page works. If it's broken, roll back in Vercel (promote the previous production deployment) and tell the shareholder.
+   2. `gh pr merge <n> --merge`. Wait for the Vercel production deployment, then check `https://internstack.vercel.app`: it loads, it reads the production Supabase project, there's no STAGING banner, and the Saved page works. If it's broken, roll back in Vercel (promote the previous production deployment) and tell the shareholder.
    3. **Production fetch:** run "Update jobs" (or wait for the schedule) and check it succeeds and the board shows today's jobs.
 8. Close out: update `docs/backlog.md` (done items) and memory if something changed.
