@@ -309,7 +309,7 @@ def global_job(title, company, description=MARKETING):
     ("Intern - F10 HVM Photo PEE", "Micron"),
     ("Process Improvement Specialist Intern - 2027", "Amazon"),
     ("Werkstudent (w/m/d) – SAP Discovery Showroom Event & Tour Support", "SAP"),
-    ("Werkstudent – Support Ausbildungsteam (w/m/div)", "Infineon"),
+    ("Werkstudent – Support Ausbildungsteam (w/m/div)", "Infineon"),  # also EXCLUDE: Ausbildung… compounds
     ("SAP iXp Intern - People & Culture Business Partner", "SAP"),  # "SAP" is the employer, not the skill
 ])
 def test_global_companies_need_tech_in_title_or_tags(title, company):
@@ -319,8 +319,12 @@ def test_global_companies_need_tech_in_title_or_tags(title, company):
 def test_global_companies_keep_tech_titles_and_city_boards_keep_description_evidence():
     assert classify(global_job("SAP Labs iXp Intern - Software Developer", "SAP"))["fields"] == ["software"]
     assert classify(global_job("Intern – Yield Analysis & AI", "Micron"))["fields"] == ["ai"]
-    # The same description still counts for a city-board posting (unchanged behaviour).
-    assert classify(job("Werkstudent – Support Ausbildungsteam (w/m/div)", description=MARKETING)) is not None
+    # The same description still counts for a city-board posting, also when it is a global company's.
+    assert classify(job("Werkstudent Fertigungssteuerung", description=MARKETING)) is not None
+    dresden = global_job("Werkstudent Fertigungssteuerung", "Infineon")
+    dresden.city, dresden.cities = "dresden", ["dresden", "global"]
+    assert classify(dresden) is not None
+    assert classify(job("Werkstudent – Support Ausbildungsteam (w/m/div)", description=MARKETING)) is None
 
 
 def test_facilities_is_hands_on_work():

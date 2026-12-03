@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 
-from fetcher.models import Job
+from fetcher.models import CITIES, Job
 
 # ---------------------------------------------------------------- job type --
 # Order matters only for picking the primary type when several match.
@@ -26,7 +26,7 @@ TYPE_PATTERNS: dict[str, re.Pattern] = {
 
 # Postings that are never what we want, even if a type keyword appears.
 EXCLUDE = re.compile(
-    r"\bausbildung\b|auszubildende|\bazubi|duales? studium|dualer student|schüler|\bpupils?\b"
+    r"\bausbildung\w*|auszubildende|\bazubi|duales? studium|dualer student|schüler|\bpupils?\b"
     r"|doktorand|\bph\.? ?d\b|postdoc|professur|\bsenior\b|\bteam ?lead|gruppenleit|abteilungsleit"
     # HiWi posts are excluded on purpose (user requirement), also "HiWi mit anschließender Abschlussarbeit".
     r"|studentische[rn]? hilfskr|wissenschaftliche[rn]? hilfskr|\bhiwis?\b"
@@ -241,10 +241,10 @@ def is_student_title(title: str) -> bool:
 
 
 def classify(job: Job) -> dict | None:
-    # Global companies (the "global" board): their descriptions are long marketing text ("powering
-    # the AI era"), so only title and tags count, and the company's own name in a title ("SAP iXp
-    # Intern - Sales") is no skill.
-    is_global = "global" in job.cities
+    # Global companies' jobs outside our cities: their descriptions are long marketing text
+    # ("powering the AI era"), so only title and tags count, and the company's own name in a title
+    # ("SAP iXp Intern - Sales") is no skill. Their jobs in a board city keep the city boards' rules.
+    is_global = "global" in job.cities and not set(job.cities) & set(CITIES)
     title = re.sub(rf"\b{re.escape(job.company)}\b", " ", job.title, flags=re.I) if is_global else job.title
     # Title + reliable short context. Tags can't make a clearly non-tech title tech
     # (aggregator categories like "AI" on a climate-consulting role).
