@@ -285,3 +285,26 @@ def test_pwc_rereads_when_a_posting_shifted_and_fails_if_still_short(monkeypatch
     with pytest.raises(RuntimeError, match="feed ended early"):
         pwc.fetch()
     assert calls == [0, 10, 0, 10]  # read twice before giving up
+
+
+def test_greenhouse_skips_a_board_that_is_gone(monkeypatch):
+    import pytest
+    from fetcher.sources import greenhouse
+
+    def fake(url, params=None):
+        if "gone" in url:
+            err = requests.HTTPError("404")
+            err.response = type("R", (), {"status_code": 404})()
+            raise err
+        if "down" in url:
+            err = requests.HTTPError("500")
+            err.response = type("R", (), {"status_code": 500})()
+            raise err
+        return {"jobs": [{"id": 1, "title": "Working Student Data", "location": {"name": "Berlin"}}]}
+    monkeypatch.setattr(greenhouse, "get_json", fake)
+    monkeypatch.setattr(greenhouse.time, "sleep", lambda s: None)
+    monkeypatch.setattr(greenhouse, "COMPANIES", {"gone": "Gone", "ok": "OK"})
+    assert [j.company for j in greenhouse.fetch()] == ["OK"]
+    monkeypatch.setattr(greenhouse, "COMPANIES", {"down": "Down", "ok": "OK"})
+    with pytest.raises(requests.HTTPError):
+        greenhouse.fetch()

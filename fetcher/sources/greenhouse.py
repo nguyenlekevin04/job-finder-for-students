@@ -13,6 +13,8 @@ from __future__ import annotations
 import html
 import time
 
+import requests
+
 from fetcher.models import Job
 from fetcher.net import clean_text, get_json, to_day
 
@@ -24,7 +26,6 @@ SITE = "https://job-boards.greenhouse.io/{token}/jobs/{id}"
 # Board token -> company name as students know it.
 COMPANIES = {
     "hellofresh": "HelloFresh",
-    "getyourguide": "GetYourGuide",
     "n26": "N26",
     "raisin": "Raisin",
     "traderepublicbank": "Trade Republic",
@@ -59,7 +60,15 @@ def parse(data: dict, token: str, company: str) -> list[Job]:
 def fetch() -> list[Job]:
     jobs: list[Job] = []
     for token, company in COMPANIES.items():
-        # A failing board fails the whole source, so its postings count as unknown, not closed.
-        jobs.extend(parse(get_json(API.format(token=token), params={"content": "true"}), token, company))
+        try:
+            data = get_json(API.format(token=token), params={"content": "true"})
+        except requests.HTTPError as err:
+            # A board the company closed (404, GetYourGuide 2026-12) only drops that company: its jobs
+            # close like any unlisted posting. Any other error fails the source (postings stay unknown).
+            if err.response is None or err.response.status_code != 404:
+                raise
+            print(f"::warning title=Greenhouse board gone::{token} (404); remove it from COMPANIES")
+            continue
+        jobs.extend(parse(data, token, company))
         time.sleep(0.3)
     return jobs
