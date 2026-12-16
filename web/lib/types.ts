@@ -60,7 +60,7 @@ export const GERMAN_LABELS: Record<GermanLevel, string> = {
 /** Job boards that list other companies' jobs; every other source is the employer itself. */
 export const AGGREGATORS = ["Arbeitsagentur", "Arbeitnow"];
 /** Applicant-tracking systems that host employers' own job pages: their links lead to the employer. */
-export const ATS = ["Greenhouse", "SmartRecruiters"];
+export const ATS = ["Ashby", "Greenhouse", "Greenhouse Global", "Lever", "SmartRecruiters"];
 
 export interface SourceStatus {
   ok: boolean;

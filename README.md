@@ -26,6 +26,9 @@ How it's built: [docs/architecture.md](docs/architecture.md).
 | Amazon | amazon.jobs search feed | Dresden office (AWS), plus intern jobs in Europe and Asia; may be empty some days |
 | NVIDIA, Intel, Micron, Samsung | Careers search API (Workday) | Intern/student job type, Europe and Asia only (Global companies board) |
 | SAP, Delivery Hero, Vattenfall | SmartRecruiters public API | SAP in Europe and Asia (also on the Dresden and Berlin boards); the others in Berlin |
+| Databricks, Stripe, Datadog, Figma, Celonis, MongoDB, Agoda, Scale AI, Helsing, GitLab, Wiz | Greenhouse public API (`greenhouse_global.py`) | Europe and Asia (Global companies board); Berlin jobs also on the Berlin board |
+| Palantir | Lever public postings API | Europe and Asia |
+| Snowflake, Doctolib, DeepL, ElevenLabs, Notion, Cohere, Mollie, Alan, Qonto, n8n, Supabase | Ashby public job board API | Europe and Asia |
 
 If a source fails or suddenly finds nothing, the daily run still saves the other sources' jobs, then fails so GitHub emails the repo owner.
 

@@ -1,0 +1,76 @@
+[
+ {
+  "categories": {
+   "department": "Finance",
+   "location": "Stockholm",
+   "team": "Accounting",
+   "allLocations": [
+    "Stockholm"
+   ]
+  },
+  "createdAt": 1794254699733,
+  "descriptionPlain": "",
+  "id": "a4651332-6400-40e8-8c22-5491e7a34161",
+  "text": "Analyst, Royalty Operations",
+  "country": "SE",
+  "workplaceType": "hybrid",
+  "hostedUrl": "https://jobs.lever.co/spotify/a4651332-6400-40e8-8c22-5491e7a34161",
+  "applyUrl": "https://jobs.lever.co/spotify/a4651332-6400-40e8-8c22-5491e7a34161/apply"
+ },
+ {
+  "categories": {
+   "commitment": "Permanent",
+   "department": "Operations and Business Support",
+   "location": "London",
+   "team": "Platform",
+   "allLocations": [
+    "London"
+   ]
+  },
+  "createdAt": 1792792277203,
+  "descriptionPlain": "Spotify Technology is our business-to-business software team, helping organizations improve how they build and deliver software. Our products, including Backstage Portal, Confidence, and Xirp, support developers and AI-powered systems as they navigate increasingly complex engineering environments.\nAs an Account Executive on our Commercial team, you will drive new business for Spotify Technology. Y",
+  "id": "2d67c471-9015-41c0-a041-b982ec4a14fd",
+  "text": "Account Executive - Commercial, Spotify Technology",
+  "country": "GB",
+  "workplaceType": "hybrid",
+  "hostedUrl": "https://jobs.lever.co/spotify/2d67c471-9015-41c0-a041-b982ec4a14fd",
+  "applyUrl": "https://jobs.lever.co/spotify/2d67c471-9015-41c0-a041-b982ec4a14fd/apply"
+ },
+ {
+  "categories": {
+   "commitment": "Permanent",
+   "department": "Operations and Business Support",
+   "location": "New York, NY",
+   "team": "Platform",
+   "allLocations": [
+    "New York, NY"
+   ]
+  },
+  "createdAt": 1792767640768,
+  "descriptionPlain": "Spotify Technology is our business-to-business software team, helping organizations improve how they build and deliver software. Our products, including Backstage Portal, Confidence, and Xirp, support developers and AI-powered systems as they navigate increasingly complex engineering environments.\nAs an Account Executive on our Commercial team, you will drive new business for Spotify Technology. Y",
+  "id": "2a55d6c9-c564-443a-be3e-a3851db5a93b",
+  "text": "Account Executive - Commercial, Spotify Technology",
+  "country": "US",
+  "workplaceType": "hybrid",
+  "hostedUrl": "https://jobs.lever.co/spotify/2a55d6c9-c564-443a-be3e-a3851db5a93b",
+  "applyUrl": "https://jobs.lever.co/spotify/2a55d6c9-c564-443a-be3e-a3851db5a93b/apply"
+ },
+ {
+  "categories": {
+   "commitment": "Full-time",
+   "location": "Singapore, Singapore",
+   "team": "Administrative",
+   "allLocations": [
+    "Singapore, Singapore"
+   ]
+  },
+  "createdAt": 1786469891368,
+  "descriptionPlain": "A World-Changing Company\n \nPalantir builds the world’s leading software for data-driven decisions and operations. By bringing the right data to the people who need it, our platforms empower our partners to develop lifesaving drugs, forecast supply chain disruptions, locate missing children, and more.\n\n\nThe Role\n \nOur team of Administrative Business Partners does more than just support our leaders:",
+  "id": "6ed76ce8-4156-4b60-b120-403538bd66cd",
+  "text": "Administrative Business Partner",
+  "country": "SG",
+  "workplaceType": "hybrid",
+  "hostedUrl": "https://jobs.lever.co/palantir/6ed76ce8-4156-4b60-b120-403538bd66cd",
+  "applyUrl": "https://jobs.lever.co/palantir/6ed76ce8-4156-4b60-b120-403538bd66cd/apply"
+ }
+]

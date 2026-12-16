@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from fetcher.classify import FIELD_LABELS, classify  # noqa: E402
 from fetcher.sources import (  # noqa: E402
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    pwc, smartrecruiters, tu_dresden, workday,
+    ashby, greenhouse_global, lever, pwc, smartrecruiters, tu_dresden, workday,
 )
 from fetcher.availability import UNKNOWN, decide  # noqa: E402
 from fetcher.push import send_alerts  # noqa: E402
@@ -42,7 +42,7 @@ PRODUCTION_PROJECT_REF = "ywurtulsjybbdfzqfowq"
 # button, and the employer's own page beats a job-board copy.
 SOURCES = [
     tu_dresden, fraunhofer, hzdr, infineon, globalfoundries, *workday.TENANTS, bosch, amazon, greenhouse,
-    smartrecruiters, deloitte, pwc, arbeitsagentur, arbeitnow,
+    smartrecruiters, greenhouse_global, lever, ashby, deloitte, pwc, arbeitsagentur, arbeitnow,
 ]
 
 # Hosts each source's posting links may point to (the host or a subdomain of it), taken
@@ -61,6 +61,9 @@ LINK_HOSTS = {
     # Berlin employers' own job pages, hosted by their applicant tracking system.
     "Greenhouse": ("job-boards.greenhouse.io",),
     "SmartRecruiters": ("jobs.smartrecruiters.com",),
+    "Greenhouse Global": ("job-boards.greenhouse.io",),
+    "Lever": ("jobs.lever.co",),
+    "Ashby": ("jobs.ashbyhq.com",),
     "Deloitte": ("job.deloitte.com",),
     "PwC": ("jobs.pwc.de",),
     "Arbeitsagentur": ("arbeitsagentur.de",),
@@ -117,6 +120,18 @@ def job_id(title: str, company: str) -> str:
 
 BIDI = re.compile("[\u202a-\u202e\u2066-\u2069]")  # text-direction overrides
 MAX_LOCATION = 200
+
+
+def short_location(text: str) -> str:
+    """At most MAX_LOCATION characters, cut between places ("Germany · Romania · +27 more")."""
+    if len(text) <= MAX_LOCATION:
+        return text
+    parts, kept = text.split(" · "), []
+    for p in parts:
+        if len(" · ".join([*kept, p])) > MAX_LOCATION - 12:
+            break
+        kept.append(p)
+    return " · ".join([*kept, f"+{len(parts) - len(kept)} more"]) if kept else text[:MAX_LOCATION]
 
 
 def one_line(text: str) -> str:
@@ -256,7 +271,7 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
         # the shared digest text (Kevin, attack #4), and U+202E could flip how a title reads (#6).
         r.company = one_line(r.company)
         r.title = one_line(strip_company_prefix(r.title, r.company))
-        r.location = one_line(r.location)[:MAX_LOCATION]
+        r.location = one_line(r.location)
         tags = classify(r)
         if not tags:
             continue
@@ -281,7 +296,7 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             j["cities"] = board_cities(j["cities"], r)
             if "global" in r.cities:  # a global company's role posted per country: name every place
                 places = dict.fromkeys([*j["location"].split(" · "), *r.location.split(" · ")])
-                j["location"] = " · ".join(places)[:MAX_LOCATION]
+                j["location"] = " · ".join(places)
             # Hours and pay come only from the first posting: a later copy could invent them.
             j["fields"] = sorted(set(j["fields"]) | set(tags["fields"]), key=list(FIELD_LABELS).index)
             continue
@@ -289,7 +304,7 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             "id": jid,
             "title": r.title,
             "company": r.company,
-            "location": r.location,
+            "location": r.location,  # shortened after the merge loop
             "city": r.city,
             "cities": board_cities([], r),
             "remote": r.remote,
@@ -300,6 +315,8 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             "snippet": tags["snippet"],
             **terms,
         }
+    for j in jobs.values():
+        j["location"] = short_location(j["location"])
     for source, n in rejected.items():
         print(f"  ! {source}: skipped {n} postings with a link outside its allowed hosts")
         if status is not None and source in status:

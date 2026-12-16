@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/[board]">): Promi
       : board === "all"
         ? "Every student tech job on the site in one list: Werkstudent jobs, internships and theses in AI, data and software in Dresden, Leipzig, Chemnitz, Berlin, at global companies and remote. Updated daily."
         : board === "global"
-        ? "Student jobs at global tech companies in Europe and Asia: internships, working student jobs and theses at NVIDIA, Intel, Infineon, SAP, Micron, Samsung and Amazon. Updated daily."
+        ? "Student jobs at global tech companies in Europe and Asia: internships, working student jobs and theses at NVIDIA, SAP, Amazon, Databricks, Stripe, Palantir, Snowflake and more. Updated daily."
         : `Werkstudent jobs, internships and theses in AI, data and software in ${BOARD_LABELS[board]}. Updated daily, no account needed.`;
   return {
     title, // the layout's template adds " · internstack" (and "[STAGING] ")

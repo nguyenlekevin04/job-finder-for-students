@@ -9,7 +9,7 @@ from fetcher.store import JsonFileStore
 from fetcher.models import Job
 from fetcher.sources import (
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    pwc, smartrecruiters, tu_dresden, workday,
+    ashby, greenhouse_global, lever, pwc, smartrecruiters, tu_dresden, workday,
 )
 
 
@@ -172,6 +172,9 @@ def test_every_fixture_link_passes_safe_link(fixture_text):
         *[workday.make_job(t, p, ["Shanghai, China"], "", None)
           for t in workday.TENANTS for p in workday.parse_list(load("workday_nvidia.json"))[:1]],
         *infineon.parse_global(load("infineon_global.json")),
+        *lever.parse(load("lever.json"), "Spotify"),
+        *greenhouse_global.parse(load("greenhouse_global.json"), "stripe", "Stripe"),
+        *ashby.parse(load("ashby.json"), "Snowflake"),
         *amazon.parse_global(load("amazon_global.json")),
         *smartrecruiters.parse_global(load("smartrecruiters_sap.json"), "SAPITBusinessSysteme", "SAP"),
         *filter(None, map(pwc.to_job, pwc.parse_search(fixture_text("pwc_search.html"))[1])),
@@ -479,6 +482,8 @@ def test_bidi_controls_are_stripped_and_location_capped():
     j = next(iter(main.build_jobs([r]).values()))
     assert j["title"] == "Werkstudent Softwareentwicklung (m/w/d)" and j["company"] == "ACME GmbH"
     assert len(j["location"]) <= main.MAX_LOCATION
+    many = " · ".join(["Bosnia and Herzegovina"] * 30)
+    assert main.short_location(many).endswith("· +23 more") and len(main.short_location(many)) <= main.MAX_LOCATION
 
 
 def test_company_and_location_are_one_line():

@@ -5,6 +5,8 @@ describe("applyLabel", () => {
   it("names the employer, also behind an applicant-tracking system, and the job board for copies", () => {
     expect(applyLabel({ source: "SmartRecruiters", url: "https://jobs.smartrecruiters.com/SAP/1" }, "SAP")).toBe("Apply at SAP");
     expect(applyLabel({ source: "Greenhouse", url: "https://job-boards.greenhouse.io/x/1" }, "GetYourGuide")).toBe("Apply at GetYourGuide");
+    expect(applyLabel({ source: "Lever", url: "https://jobs.lever.co/palantir/1" }, "Palantir")).toBe("Apply at Palantir");
+    expect(applyLabel({ source: "Ashby", url: "https://jobs.ashbyhq.com/snowflake/1" }, "Snowflake")).toBe("Apply at Snowflake");
     expect(applyLabel({ source: "NVIDIA", url: "https://nvidia.wd5.myworkdayjobs.com/x" }, "NVIDIA")).toBe("Apply at NVIDIA");
     expect(applyLabel({ source: "Arbeitnow", url: "https://www.arbeitnow.com/jobs/x" }, "ACME")).toBe("View on arbeitnow.com");
   });

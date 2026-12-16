@@ -39,6 +39,19 @@ def test_allowlist(country, allowed):
     ("Rugby, England, GBR", "GBR", False, "Rugby, United Kingdom"),
     ("Germany, Remote", None, False, "Germany"),
     ("Moscow, Russia", None, False, None),
+    # Unicorn boards (Greenhouse, Lever, Ashby):
+    ("CH-Zurich-Europaallee", None, False, "Zurich, Switzerland"),
+    ("JP-Tokyo", None, False, "Tokyo, Japan"),
+    ("US-CA-Menlo Park", None, False, None),
+    ("Dublin", None, False, "Dublin, Ireland"),
+    ("Singapore", None, False, "Singapore"),
+    ("Bangkok based", None, False, "Bangkok, Thailand"),
+    ("Dublin, CA", None, False, None),  # a hub name only counts on its own
+    ("Remote - Switzerland", None, False, "Switzerland"),
+    ("Remote, Global", None, False, None),
+    ("Remote, United States", None, False, None),
+    ("London, England", None, False, "London, United Kingdom"),
+    ("Bosnia", None, False, "Bosnia and Herzegovina"),
     ("Remote", None, False, None),
     ("3 Locations", None, False, None),
 ])
