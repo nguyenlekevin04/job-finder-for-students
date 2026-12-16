@@ -311,6 +311,7 @@ def global_job(title, company, description=MARKETING):
     ("Werkstudent (w/m/d) – SAP Discovery Showroom Event & Tour Support", "SAP"),
     ("Werkstudent – Support Ausbildungsteam (w/m/div)", "Infineon"),  # also EXCLUDE: Ausbildung… compounds
     ("SAP iXp Intern - People & Culture Business Partner", "SAP"),  # "SAP" is the employer, not the skill
+    ("Intern AI & Management Consulting (Value Engineering)", "Celonis"),  # consulting, not engineering
 ])
 def test_global_companies_need_tech_in_title_or_tags(title, company):
     assert classify(global_job(title, company)) is None

@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 from fetcher.classify import FIELD_LABELS, classify  # noqa: E402
 from fetcher.sources import (  # noqa: E402
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    ashby, lever, pwc, smartrecruiters, tu_dresden, workday,
+    ashby, greenhouse_global, lever, pwc, smartrecruiters, tu_dresden, workday,
 )
 from fetcher.availability import UNKNOWN, decide  # noqa: E402
 from fetcher.push import send_alerts  # noqa: E402
@@ -42,7 +42,7 @@ PRODUCTION_PROJECT_REF = "ywurtulsjybbdfzqfowq"
 # button, and the employer's own page beats a job-board copy.
 SOURCES = [
     tu_dresden, fraunhofer, hzdr, infineon, globalfoundries, *workday.TENANTS, bosch, amazon, greenhouse,
-    smartrecruiters, lever, ashby, deloitte, pwc, arbeitsagentur, arbeitnow,
+    smartrecruiters, greenhouse_global, lever, ashby, deloitte, pwc, arbeitsagentur, arbeitnow,
 ]
 
 # Hosts each source's posting links may point to (the host or a subdomain of it), taken
@@ -61,6 +61,7 @@ LINK_HOSTS = {
     # Berlin employers' own job pages, hosted by their applicant tracking system.
     "Greenhouse": ("job-boards.greenhouse.io",),
     "SmartRecruiters": ("jobs.smartrecruiters.com",),
+    "Greenhouse Global": ("job-boards.greenhouse.io",),
     "Lever": ("jobs.lever.co",),
     "Ashby": ("jobs.ashbyhq.com",),
     "Deloitte": ("job.deloitte.com",),

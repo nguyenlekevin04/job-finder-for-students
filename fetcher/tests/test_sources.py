@@ -304,9 +304,7 @@ def test_greenhouse_skips_a_board_that_is_gone(monkeypatch):
     monkeypatch.setattr(greenhouse, "get_json", fake)
     monkeypatch.setattr(greenhouse.time, "sleep", lambda s: None)
     monkeypatch.setattr(greenhouse, "COMPANIES", {"gone": "Gone", "ok": "OK"})
-    monkeypatch.setattr(greenhouse, "GLOBAL", {"gone2": "Gone too", "uni": "Unicorn"})
-    # The Berlin posting is on both lists' boards: the Berlin company keeps it, the global one tags it global.
-    assert [(j.company, j.cities) for j in greenhouse.fetch()] == [("OK", []), ("Unicorn", ["berlin", "global"])]
+    assert [j.company for j in greenhouse.fetch()] == ["OK"]
     monkeypatch.setattr(greenhouse, "COMPANIES", {"down": "Down", "ok": "OK"})
     with pytest.raises(requests.HTTPError):
         greenhouse.fetch()

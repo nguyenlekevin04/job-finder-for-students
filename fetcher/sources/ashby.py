@@ -3,7 +3,8 @@
 One request per company returns every listed posting with its description (a complete feed).
 Each posting names its main and secondary places with a structured address; those in Europe or
 Asia are kept (fetcher/regions.py), so "Remote, Global" or a region like "European Union" drops.
-A company that closed its board (404) only skips itself, like greenhouse.py.
+A company that closed its board (404) only skips itself, like greenhouse.py. OpenAI's board (~15 MB,
+over net.MAX_BYTES, no student roles in 2026-12) is left out on purpose.
 """
 from __future__ import annotations
 
@@ -23,7 +24,6 @@ API = "https://api.ashbyhq.com/posting-api/job-board/{org}"
 COMPANIES = {
     "snowflake": "Snowflake",
     "doctolib": "Doctolib",
-    "openai": "OpenAI",
     "deepl": "DeepL",
     "elevenlabs": "ElevenLabs",
     "notion": "Notion",

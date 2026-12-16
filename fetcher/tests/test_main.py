@@ -9,7 +9,7 @@ from fetcher.store import JsonFileStore
 from fetcher.models import Job
 from fetcher.sources import (
     amazon, arbeitnow, arbeitsagentur, bosch, deloitte, fraunhofer, globalfoundries, greenhouse, hzdr, infineon,
-    ashby, lever, pwc, smartrecruiters, tu_dresden, workday,
+    ashby, greenhouse_global, lever, pwc, smartrecruiters, tu_dresden, workday,
 )
 
 
@@ -173,6 +173,7 @@ def test_every_fixture_link_passes_safe_link(fixture_text):
           for t in workday.TENANTS for p in workday.parse_list(load("workday_nvidia.json"))[:1]],
         *infineon.parse_global(load("infineon_global.json")),
         *lever.parse(load("lever.json"), "Spotify"),
+        *greenhouse_global.parse(load("greenhouse_global.json"), "stripe", "Stripe"),
         *ashby.parse(load("ashby.json"), "Snowflake"),
         *amazon.parse_global(load("amazon_global.json")),
         *smartrecruiters.parse_global(load("smartrecruiters_sap.json"), "SAPITBusinessSysteme", "SAP"),

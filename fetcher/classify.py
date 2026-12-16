@@ -116,7 +116,7 @@ IT_OFFICE_TITLE = re.compile(
 # A title that names hands-on tech work keeps the job even next to a word above
 # ("Data Engineer im Controlling", "Softwareentwicklung Steuer-Tools").
 STRONG_TECH_TITLE = re.compile(
-    r"software|entwickl|developer|engineer|informatik|programmier|data scien|machine learning|deep learning"
+    r"software|entwickl|developer|(?<!value )engineer|informatik|programmier|data scien|machine learning|deep learning"
     r"|\bml\b|backend|frontend|full-?stack|devops|data analy|datenanaly|integration|\bdata\b"
     r"|business intelligence|power ?bi|security|sicherheit|recommender", re.I)
 MIN_DESC_HITS = 3

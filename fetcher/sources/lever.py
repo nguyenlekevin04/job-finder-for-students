@@ -1,4 +1,4 @@
-"""Global tech companies on Lever (public postings API): Palantir and Spotify, for the Global companies board.
+"""Global tech companies on Lever (public postings API): Palantir, for the Global companies board.
 
 One request per company returns every open posting with its description (a complete feed). Postings
 in Europe or Asia are kept (`country` is an ISO code; fetcher/regions.py); remote-only ones without a
@@ -19,7 +19,7 @@ NAME = "Lever"
 API = "https://api.lever.co/v0/postings/{company}"
 
 # Lever company id -> name as students know it.
-COMPANIES = {"palantir": "Palantir", "spotify": "Spotify"}
+COMPANIES = {"palantir": "Palantir"}
 
 
 def parse(data: list, company: str) -> list[Job]:

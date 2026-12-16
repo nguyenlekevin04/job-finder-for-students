@@ -4,7 +4,8 @@ import json
 import requests
 
 from fetcher import main
-from fetcher.sources import ashby, greenhouse, lever
+from fetcher import net
+from fetcher.sources import ashby, greenhouse, greenhouse_global, lever
 
 
 def load(fixture_text, name):
@@ -12,7 +13,7 @@ def load(fixture_text, name):
 
 
 def test_greenhouse_global_resolves_hubs_and_drops_the_americas(fixture_text):
-    jobs = greenhouse.parse_global(load(fixture_text, "greenhouse_global.json"), "stripe", "Stripe")
+    jobs = greenhouse_global.parse(load(fixture_text, "greenhouse_global.json"), "stripe", "Stripe")
     assert [(j.location, j.city, j.cities) for j in jobs] == [
         ("Dublin, Ireland", "global", ["global"]),
         ("Singapore", "global", ["global"]),
@@ -21,6 +22,23 @@ def test_greenhouse_global_resolves_hubs_and_drops_the_americas(fixture_text):
     ]  # "N/A", Toronto and Washington, DC drop
     assert all(j.url.startswith("https://job-boards.greenhouse.io/stripe/jobs/") and main.safe_link(j.source, j.url)
                for j in jobs)
+    assert {j.source for j in jobs} == {"Greenhouse Global"}  # its own source: Berlin's Greenhouse links stay safe
+
+
+def test_an_oversized_board_fails_the_source_without_retries(monkeypatch):
+    calls = []
+
+    def huge(*a, **kw):
+        calls.append(1)
+        raise net.TooLarge("reply over the limit")
+
+    monkeypatch.setattr(net._session, "get", huge)
+    monkeypatch.setattr(greenhouse_global.time, "sleep", lambda s: None)
+    monkeypatch.setattr(greenhouse_global, "COMPANIES", {"big": "Big"})
+    import pytest
+    with pytest.raises(net.TooLarge):
+        greenhouse_global.fetch()  # not skipped like a 404: its jobs stay unknown, never closed
+    assert calls == [1]
 
 
 def test_lever(fixture_text):
@@ -48,8 +66,8 @@ def test_a_closed_board_skips_only_that_company(monkeypatch):
             raise err
         return [] if "lever" in url else {"jobs": []}
 
-    for module in (lever, ashby):
-        monkeypatch.setattr(module, "get_json", fake)
+    for module in (lever, ashby, greenhouse_global):
+        monkeypatch.setattr(greenhouse if module is greenhouse_global else module, "get_json", fake)
         monkeypatch.setattr(module.time, "sleep", lambda s: None)
         monkeypatch.setattr(module, "COMPANIES", {"gone": "Gone", "ok": "OK"})
         assert module.fetch() == []
