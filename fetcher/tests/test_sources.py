@@ -308,3 +308,16 @@ def test_greenhouse_skips_a_board_that_is_gone(monkeypatch):
     monkeypatch.setattr(greenhouse, "COMPANIES", {"down": "Down", "ok": "OK"})
     with pytest.raises(requests.HTTPError):
         greenhouse.fetch()
+
+
+def test_smartrecruiters_reads_country_scoped_companies(monkeypatch):
+    from fetcher.sources import smartrecruiters
+    seen = []
+
+    def fake(url, params=None):
+        seen.append(params.get("country"))
+        return {"totalFound": 0, "content": []}
+    monkeypatch.setattr(smartrecruiters, "get_json", fake)
+    smartrecruiters.read_all("BoschGroup", "vn")
+    smartrecruiters.read_all("SAPITBusinessSysteme")
+    assert seen == ["vn", None]

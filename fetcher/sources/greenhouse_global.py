@@ -32,6 +32,12 @@ COMPANIES = {
     "helsing": "Helsing",
     "gitlab": "GitLab",
     "wizinc": "Wiz",
+    # Asia-heavy (user, 2026-12-16: Vietnam, Singapore, Taiwan pay better than most of Asia)
+    "appier": "Appier",
+    "axon": "Axon",
+    "govtech": "GovTech Singapore",
+    "binance": "Binance",
+    "okx": "OKX",
 }
 
 

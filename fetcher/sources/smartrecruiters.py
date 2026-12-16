@@ -29,7 +29,10 @@ COMPANIES: dict[str, tuple[str, tuple[str, ...]]] = {
     "Vattenfall": ("Vattenfall", ("berlin",)),
 }
 # Global companies: every posting is read, and those in Europe or Asia kept.
-GLOBAL = {"SAPITBusinessSysteme": "SAP"}
+GLOBAL = {"SAPITBusinessSysteme": "SAP", "Grab": "Grab"}
+# Too big to read worldwide (Bosch: ~5,000 postings): only these countries (ISO codes).
+# Bosch Global Software Technologies in Ho Chi Minh City posts most of Bosch's Asian internships.
+BY_COUNTRY = {"BoschGroup": ("Bosch", ("vn", "sg", "tw"))}
 
 
 def _tags(p: dict) -> str:
@@ -80,12 +83,13 @@ def parse_global(data: dict, company_id: str, company: str) -> list[Job]:
     return jobs
 
 
-def read_all(company_id: str) -> dict:
+def read_all(company_id: str, country: str | None = None) -> dict:
     """Every page of a company's postings, as one reply. Raises when the list looks cut off."""
     content: list[dict] = []
     total = 0
     for page in range(GLOBAL_MAX_PAGES):
-        data = get_json(API.format(company=company_id), params={"limit": PAGE, "offset": page * PAGE})
+        params = {"limit": PAGE, "offset": page * PAGE, **({"country": country} if country else {})}
+        data = get_json(API.format(company=company_id), params=params)
         total = total or data.get("totalFound") or 0
         content += data.get("content") or []
         if is_last_page(data, page):
@@ -109,6 +113,9 @@ def fetch() -> list[Job]:
             time.sleep(0.3)
     for company_id, company in GLOBAL.items():
         jobs.extend(parse_global(read_all(company_id), company_id, company))
+    for company_id, (company, countries) in BY_COUNTRY.items():
+        for country in countries:
+            jobs.extend(parse_global(read_all(company_id, country), company_id, company))
     for job in jobs:
         if is_student_title(f"{job.title} {job.tags}"):
             company_id, posting = job.source_id.split(":", 1)

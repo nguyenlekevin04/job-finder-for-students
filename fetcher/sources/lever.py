@@ -19,7 +19,7 @@ NAME = "Lever"
 API = "https://api.lever.co/v0/postings/{company}"
 
 # Lever company id -> name as students know it.
-COMPANIES = {"palantir": "Palantir"}
+COMPANIES = {"palantir": "Palantir", "ninjavan": "Ninja Van", "nium": "Nium"}
 
 
 def parse(data: list, company: str) -> list[Job]:
