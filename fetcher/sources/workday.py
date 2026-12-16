@@ -49,6 +49,7 @@ TENANTS = [
     Tenant("NVIDIA", "nvidia.wd5", "nvidia", "NVIDIAExternalCareerSite"),
     Tenant("Intel", "intel.wd1", "intel", "External"),
     Tenant("Micron", "micron.wd1", "micron", "External"),
+    Tenant("Marvell", "marvell.wd1", "marvell", "MarvellCareers"),
     # Its intern type lists mostly the Americas (2026-12: none in Europe or Asia), so 0 is normal.
     Tenant("Samsung", "sec.wd3", "sec", "Samsung_Careers", MAY_BE_EMPTY=True),
 ]

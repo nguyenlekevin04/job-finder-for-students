@@ -33,6 +33,8 @@ COMPANIES = {
     "qonto": "Qonto",
     "n8n": "n8n",
     "supabase": "Supabase",
+    "airwallex": "Airwallex",
+    "thoughtworks": "Thoughtworks",
 }
 
 
