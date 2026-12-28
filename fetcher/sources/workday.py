@@ -32,6 +32,8 @@ class Tenant:
     tenant: str
     site: str
     MAY_BE_EMPTY: bool = False
+    # Read every posting in ASIA instead of the intern job type (most tenants don't offer one).
+    asia_only: bool = False
 
     @property
     def api(self) -> str:
@@ -50,9 +52,22 @@ TENANTS = [
     Tenant("Intel", "intel.wd1", "intel", "External"),
     Tenant("Micron", "micron.wd1", "micron", "External"),
     Tenant("Marvell", "marvell.wd1", "marvell", "MarvellCareers"),
-    # Its intern type lists mostly the Americas (2026-12: none in Europe or Asia), so 0 is normal.
-    Tenant("Samsung", "sec.wd3", "sec", "Samsung_Careers", MAY_BE_EMPTY=True),
+    # Its intern type lists only the Americas (2026-12), so its Asian postings are read by country.
+    Tenant("Samsung", "sec.wd3", "sec", "Samsung_Careers", MAY_BE_EMPTY=True, asia_only=True),
+    # Banks, insurers and tech with offices in Vietnam (user, 2026-12-29); some days without interns.
+    Tenant("NAB", "nab.wd3", "nab", "nab_careers", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("Citi", "citi.wd5", "citi", "2", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("MUFG", "mufgub.wd3", "mufgub", "MUFG-Careers", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("DBS", "dbs.wd3", "dbs", "DBS_Careers", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("Mastercard", "mastercard.wd1", "mastercard", "CorporateCareers", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("AIA", "aia.wd3", "aia", "External", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("Manulife", "manulife.wd3", "manulife", "MFCJH_Jobs", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("Cisco", "cisco.wd5", "cisco", "Cisco_Careers", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("P&G", "pg.wd5", "pg", "1000", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("ABB", "abb.wd3", "abb", "External_Career_Page", MAY_BE_EMPTY=True, asia_only=True),
+    Tenant("Microchip", "microchiphr.wd5", "microchiphr", "External", MAY_BE_EMPTY=True, asia_only=True),
 ]
+ASIA = re.compile(r"viet ?nam|ho chi minh|ha ?noi|da nang|singapore|taiwan|taipei|hsinchu", re.I)
 
 
 def student_facet(data: dict) -> list[str]:
@@ -61,12 +76,30 @@ def student_facet(data: dict) -> list[str]:
             for v in f.get("values") or [] if v.get("id") and STUDENT_TYPE.search(v.get("descriptor") or "")]
 
 
-def parse_list(data: dict) -> list[dict]:
-    """Postings that may be in Europe or Asia: an allowlisted place, or "N Locations" (see the detail)."""
+def asia_facet(data: dict) -> dict[str, list[str]]:
+    """The filter for ASIA's postings: the tenant's country facet, else its location facet. {} when it has none there."""
+    found: dict[str, list[str]] = {}
+
+    def walk(facet: dict) -> None:
+        for v in facet.get("values") or []:
+            if v.get("facetParameter"):  # a group of facets ("locationMainGroup")
+                walk(v)
+            elif v.get("id") and ASIA.search(v.get("descriptor") or ""):
+                found.setdefault(facet["facetParameter"], []).append(v["id"])
+    for f in data.get("facets") or []:
+        if f.get("facetParameter"):
+            walk(f)
+    param = next((k for k in found if "country" in k.lower()), None) or max(found, key=lambda k: len(found[k]), default=None)
+    return {param: found[param]} if param else {}
+
+
+def parse_list(data: dict, any_place: bool = False) -> list[dict]:
+    """Postings that may be in Europe or Asia: an allowlisted place, or "N Locations" (see the detail).
+    any_place: the reply is already filtered by country; office names ("PIONEER PLANT") are fine."""
     out = []
     for p in data.get("jobPostings") or []:
         loc = (p.get("locationsText") or "").strip()
-        if p.get("title") and p.get("externalPath") and (place(loc) or MULTI.match(loc)):
+        if p.get("title") and p.get("externalPath") and (any_place or place(loc) or MULTI.match(loc)):
             out.append(p)
     return out
 
@@ -97,18 +130,25 @@ def make_job(t: Tenant, p: dict, found: list[str], description: str, posted: str
 
 def fetch(t: Tenant) -> list[Job]:
     first = post_json(f"{t.api}/jobs", {"appliedFacets": {}, "limit": PAGE, "offset": 0, "searchText": ""}, headers=EN)
-    facet = student_facet(first)
-    if not facet:  # without it the whole company list (thousands) would be read
+    if t.asia_only:
+        facets = asia_facet(first)
+        if not facets:
+            if not first.get("facets"):  # no filters at all: the site changed, don't read it as "no jobs"
+                raise RuntimeError(f"{t.NAME}: no location filter on the site; check the Workday facets")
+            return []
+    elif student_facet(first):
+        facets = {"workerSubType": student_facet(first)}
+    else:  # without it the whole company list (thousands) would be read
         raise RuntimeError(f"{t.NAME}: no intern/student job type on the site; check the Workday facets")
     rows: list[dict] = []
     total = seen = 0
     for page in range(MAX_PAGES):
         time.sleep(0.4)
-        data = post_json(f"{t.api}/jobs", {"appliedFacets": {"workerSubType": facet}, "limit": PAGE,
+        data = post_json(f"{t.api}/jobs", {"appliedFacets": facets, "limit": PAGE,
                                            "offset": page * PAGE, "searchText": ""}, headers=EN)
         total = total or data.get("total") or 0
         seen += len(data.get("jobPostings") or [])
-        rows.extend(parse_list(data))
+        rows.extend(parse_list(data, t.asia_only))
         if is_last_page(data, page, total):
             break
     else:  # a cut-off list would make the missing postings count as closed
