@@ -43,7 +43,7 @@ FIELD_PATTERNS: dict[str, re.Pattern] = {
         r"|reinforcement learning|neuromorph|sprachmodell|chatbot",
         re.I),
     "data": re.compile(
-        r"data[- ]scien|data[- ]analy|data[- ]engineer|datenanaly|datenwissenschaft|datenbank|datenmanagement"
+        r"data[- ]scien|data (?:&|and) automation|data[- ]analy|data[- ]engineer|datenanaly|datenwissenschaft|datenbank|datenmanagement"
         r"|big data|\banalytics\b|business intelligence|power ?bi|\bsql\b|tableau|data warehouse"
         r"|\betl\b|statistik|statistics|data[- ]driven|daten-?science",
         re.I),
@@ -57,7 +57,7 @@ FIELD_PATTERNS: dict[str, re.Pattern] = {
         r"|developer|softwareentwickl|webentwickl|app-entwickl|plug-?in-entwickl|\bapi\b|algorithm",
         re.I),
     "hardware": re.compile(
-        r"embedded|fpga|\basic\b|vlsi|mikroelektronik|microelectronic|halbleiter|semiconductor"
+        r"embedded|\btest engineer\b|fpga|\basic\b|vlsi|mikroelektronik|microelectronic|halbleiter|semiconductor"
         r"|chip[- ]?design|elektrotechnik|electrical engineering|elektronik|electronics|hardware"
         r"|robotik|robotics|roboter|mechatronik|mechatronics|firmware|signalverarbeitung|signal processing"
         r"|informationstechnik|nachrichtentechnik|schaltungsentw|circuit design|integrated circuit",
