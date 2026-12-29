@@ -45,12 +45,12 @@ export function Option({ on, onClick, count, children }: { on: boolean; onClick:
 }
 
 export function FilterGroups({ filters, jobs, countWith, onChange, onReset, activeCount, sinceMode }: Props) {
-  // Only the type row shows until "More filters" is opened. It opens by itself when one
+  // Only the interest and type rows show until "More filters" is opened. It opens by itself when one
   // of its filters is active (e.g. from a shared link) and then stays open, so an active
   // filter is never hidden and the panel doesn't jump. "Fresh this week" doesn't open it:
   // the ticket in the list already shows that state.
   const [more, setMore] = useState(false);
-  const moreActive = filters.fields.length > 0 || filters.english || filters.german || filters.hours;
+  const moreActive = filters.english || filters.german || filters.hours;
   if (moreActive && !more) setMore(true);
   // Counts follow the other active filters and the search ("Werkstudent 12" = 12 if you pick it now).
   const hoursCount = countWith({ hours: true });
@@ -62,6 +62,26 @@ export function FilterGroups({ filters, jobs, countWith, onChange, onReset, acti
 
   return (
     <div className="mt-2">
+      {/* First and always visible: students of different subjects share this site, and each sees only their own jobs. */}
+      <Group title="Interest">
+        <Option on={filters.fields.length === 0} onClick={() => onChange({ fields: [] })} count={countWith({ fields: [] })}>
+          All
+        </Option>
+        {ALL_FIELDS.map((f) => (
+          <Option
+            key={f}
+            on={filters.fields.includes(f)}
+            onClick={() => onChange({ fields: toggle(filters.fields, f) })}
+            count={countWith({ fields: [f] })}
+          >
+            {FIELD_LABELS[f]}
+          </Option>
+        ))}
+      </Group>
+      <p aria-live="polite" className={filters.fields.length ? "mt-2 text-xs text-muted" : "sr-only"}>
+        {filters.fields.length ? "Your interests are remembered on this device." : ""}
+      </p>
+
       <Group title="Type">
         <Option on={filters.types.length === 0} onClick={() => onChange({ types: [] })} count={countWith({ types: [] })}>
           All
@@ -79,18 +99,6 @@ export function FilterGroups({ filters, jobs, countWith, onChange, onReset, acti
       </Group>
 
       <div className={more ? "block" : "hidden"}>
-        <Group title="Field">
-          {ALL_FIELDS.map((f) => (
-            <Option
-              key={f}
-              on={filters.fields.includes(f)}
-              onClick={() => onChange({ fields: toggle(filters.fields, f) })}
-            >
-              {FIELD_LABELS[f]}
-            </Option>
-          ))}
-        </Group>
-
         <Group title="Options">
           {showHours && (
             <Option on={filters.hours} onClick={() => onChange({ hours: !filters.hours })} count={hoursCount}>

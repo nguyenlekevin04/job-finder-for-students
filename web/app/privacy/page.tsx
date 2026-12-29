@@ -86,6 +86,10 @@ const SECTIONS: [string, React.ReactNode][] = [
           offered again.
         </li>
         <li>
+          <code className={code}>dsj:interests:v1</code>: the interests you picked (for example Media &amp; UX), so your board
+          opens with them next time.
+        </li>
+        <li>
           <code className={code}>dsj:install:v1</code>: the day you tapped “Not now” on the home-screen offer, so it
           stays away for 30 days.
         </li>

@@ -332,3 +332,38 @@ def test_facilities_is_hands_on_work():
     assert classify(job("Intern - Facilities Mechanical Engineering", tags="Elektrotechnik")) is None
     assert classify(job("Intern - Electrical Engineering", tags="Elektrotechnik")) is not None
     assert classify(job("Intern, Facilities AI Engineering"))["fields"] == ["ai"]
+
+
+@pytest.mark.parametrize("title", [
+    "Praktikum Medieninformatik (m/w/d)",
+    "Werkstudent UX/UI Design (m/w/d)",
+    "Praktikant Webentwicklung",
+    "Working Student Frontend Development",
+    "Intern - Product Designer",
+    "Unity 3D Praktikum Spieleentwicklung",
+    "Masterarbeit Augmented Reality in der Fertigung",
+    "Working Student Motion & Graphic Design",
+    "Working Student (f/m/d) – Video & Media Production",
+])
+def test_media_informatics(title):
+    assert "media" in classify(job(title))["fields"]
+
+
+@pytest.mark.parametrize("title", [
+    "Werkstudent Social Media",
+    "Praktikum Architektur und Design",
+    "Werkstudent Marketing und Content (UX)",  # an office role that mentions UX
+    "Gaming Marketing Intern",
+])
+def test_design_and_marketing_without_informatics_stay_out(title):
+    assert classify(job(title)) is None
+
+
+def test_media_needs_the_title_or_tags():
+    text = "Python, SQL and cloud software for a great user experience and user interface."
+    assert classify(job("Werkstudent Projektteam", description=text))["fields"] == ["data", "software"]
+
+
+def test_chip_and_hardware_design_is_not_media():
+    assert "media" not in classify(job("Intern - Physical Product Design Engineer, ASIC"))["fields"]
+    assert "media" not in classify(job("Werkstudent Frontend Process Integration Halbleiter"))["fields"]

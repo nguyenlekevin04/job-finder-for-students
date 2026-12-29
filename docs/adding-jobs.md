@@ -21,7 +21,7 @@ To only *find* a job that is already listed, no agent is needed: search https://
 ## What the site covers
 
 - Student roles only: internship, Werkstudent, thesis. HiWi, apprenticeship, PhD, senior and graduate roles are dropped on purpose.
-- Tech fields only: AI/ML, data, software, electrical/embedded, business IT.
+- Tech fields only: AI/ML, data, software, electrical/embedded, media & UX (Medieninformatik), business IT.
 - Places: Dresden, Leipzig, Chemnitz, Berlin, remote in Germany, and global companies in Europe and Asia (`fetcher/regions.py`). No US.
 
 Widening this (other fields, other regions, graduate jobs) changes the site for everyone: ask the owner first.

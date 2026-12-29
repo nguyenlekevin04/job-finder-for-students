@@ -52,6 +52,9 @@ TENANTS = [
     Tenant("Intel", "intel.wd1", "intel", "External"),
     Tenant("Micron", "micron.wd1", "micron", "External"),
     Tenant("Marvell", "marvell.wd1", "marvell", "MarvellCareers"),
+    # Media and design (for Medieninformatik students); some days no student role in Europe or Asia.
+    Tenant("Adobe", "adobe.wd5", "adobe", "external_experienced", MAY_BE_EMPTY=True),
+    Tenant("Logitech", "logitech.wd5", "logitech", "Logitech", MAY_BE_EMPTY=True),
     # Its intern type lists only the Americas (2026-12), so its Asian postings are read by country.
     Tenant("Samsung", "sec.wd3", "sec", "Samsung_Careers", MAY_BE_EMPTY=True, asia_only=True),
     # Banks, insurers and tech with offices in Vietnam (user, 2026-12-29); some days without interns.

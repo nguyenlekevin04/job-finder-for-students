@@ -38,6 +38,13 @@ COMPANIES = {
     "govtech": "GovTech Singapore",
     "binance": "Binance",
     "okx": "OKX",
+    # Media, design and games (for Medieninformatik students)
+    "pinterest": "Pinterest",
+    "epicgames": "Epic Games",
+    "asana": "Asana",
+    "bitmovin": "Bitmovin",
+    "zattoo": "Zattoo",
+    "deliveroo": "Deliveroo",
 }
 
 

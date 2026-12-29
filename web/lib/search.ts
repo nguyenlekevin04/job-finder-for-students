@@ -44,6 +44,13 @@ export const SYNONYMS: Group[] = [
     terms: ["elektrotechnik", "electrical engineering", "e-technik", "etechnik", "elektronik", "electronics"],
   },
   {
+    field: "media",
+    terms: [
+      "medieninformatik", "media informatics", "ux", "ui", "ux design", "ui design", "user experience", "webentwicklung",
+      "web development", "webdesign", "web design", "spieleentwicklung", "game development", "computergrafik", "computer graphics",
+    ],
+  },
+  {
     field: "business",
     terms: [
       "wirtschaftsinformatik", "business informatics", "information systems", "it consulting", "it-consulting",

@@ -47,7 +47,7 @@ ALIASES = {
 HUBS = {
     "london": "GB", "manchester": "GB", "edinburgh": "GB", "dublin": "IE", "paris": "FR", "amsterdam": "NL",
     "berlin": "DE", "munich": "DE", "münchen": "DE", "hamburg": "DE", "frankfurt": "DE", "cologne": "DE", "köln": "DE",
-    "zurich": "CH", "zürich": "CH", "geneva": "CH", "vienna": "AT", "brussels": "BE", "stockholm": "SE",
+    "zurich": "CH", "zürich": "CH", "geneva": "CH", "basel": "CH", "vienna": "AT", "brussels": "BE", "stockholm": "SE",
     "copenhagen": "DK", "oslo": "NO", "helsinki": "FI", "madrid": "ES", "barcelona": "ES", "lisbon": "PT",
     "milan": "IT", "warsaw": "PL", "krakow": "PL", "kraków": "PL", "prague": "CZ", "budapest": "HU",
     "bucharest": "RO", "sofia": "BG", "athens": "GR", "tallinn": "EE", "belgrade": "RS",
@@ -93,8 +93,11 @@ def place(location: str, country: str | None = None, codes: bool = False) -> str
     else:
         found = [(i, c) for i, p in enumerate(parts) if (c := country_code(p)) and len(p) > 2]
     code = country_code(country) if country else (found[0][1] if found else None)
-    if not country and not found and len(parts) == 1:
-        code = HUBS.get(parts[0].lower())
+    if not country and not found and parts:
+        hub = HUBS.get(parts[0].lower())
+        # "Dublin, IE" (Pinterest): the code confirms the hub's own country; "Dublin, CA" doesn't.
+        if len(parts) == 1 or (len(parts) == 2 and parts[1] == hub):
+            code = hub
     if code is None:
         return None
     idx = next((i for i, c in found if c == code), None)

@@ -62,6 +62,18 @@ FIELD_PATTERNS: dict[str, re.Pattern] = {
         r"|robotik|robotics|roboter|mechatronik|mechatronics|firmware|signalverarbeitung|signal processing"
         r"|informationstechnik|nachrichtentechnik|schaltungsentw|circuit design|integrated circuit",
         re.I),
+    # Media informatics (Medieninformatik): UX/UI, web, games, XR, computer graphics, visual, motion and
+    # video design. Not marketing, social media or content writing. Title and tags only (see _desc_fields).
+    "media": re.compile(
+        r"medieninformatik|media informatics|medientechn|media technolog|multimedia|interaktive medien|interactive media"
+        r"|\bu[xi]\b|user experience|user interface|user research|experience research|usability|interaction design"
+        r"|human[- ]computer|mensch-(computer|maschine)-interaktion|\bhci\b|\b(digital )?product designer|\bproduct design\b(?! engineer)"
+        r"|web-?(entwickl|design|develop|programmier)|(front-?end|web)[- ]?(entwickl|develop|engineer|design)"
+        r"|(game|games|gaming|spiele)[- ]?(entwickl|develop|programm|engineer|design)|\bunity ?3d\b|unreal engine|level design"
+        r"|augmented reality|virtual reality|mixed reality|\b[vx]r\b|\bar/vr\b"
+        r"|computergra(f|ph)ik|computer graphics|technical art|3d[- ]?(animation|visuali|artist|grafik|graphics)|motion (&|and|und) graphic|motion[- ]?(design|graphics)"
+        r"|(visual|graphics?)[- ]design|grafik-?design|(video|media)[- ]?produ[ck]tion|mediengestalt",
+        re.I),
     # Business informatics (Wirtschaftsinformatik): IT consulting, SAP/ERP/CRM, IT governance and
     # compliance, process management, IT project management. Plain "consulting" or "governance"
     # is not enough: strategy, tax or HR consulting stays out (user, 2026-11-05).
@@ -143,6 +155,7 @@ FIELD_LABELS = {
     "data": "Data",
     "software": "Software",
     "hardware": "Electrical / Embedded",
+    "media": "Media & UX",
     "business": "Business IT",
     "other": "Other CS",
 }
@@ -186,6 +199,7 @@ def _desc_fields(text: str) -> set[str]:
     ai_terms = {m.group(0).lower() for m in FIELD_PATTERNS["ai"].finditer(NOISE.sub(" ", text))}
     if len(ai_terms) < MIN_AI_DESC_HITS:
         fields.discard("ai")
+    fields.discard("media")  # "great user experience" is in every product company's text
     return fields
 
 
@@ -193,7 +207,9 @@ def _field_hits(text: str) -> int:
     """Number of distinct tech keywords in free text (used for weaker evidence)."""
     text = NOISE.sub(" ", text)
     hits = set()
-    for pat in FIELD_PATTERNS.values():
+    for name, pat in FIELD_PATTERNS.items():
+        if name == "media":
+            continue
         hits.update(m.group(0).lower() for m in pat.finditer(text))
     return len(hits)
 

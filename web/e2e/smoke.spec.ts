@@ -61,6 +61,34 @@ test("the global board lists global companies' jobs at their real places, with c
   await expect(page.getByRole("link", { name: "Apply at SAP" })).toBeVisible();
 });
 
+test("interests come first, are remembered for the next visit and never change a shared link", async ({ page }) => {
+  const software = onBoard("dresden").filter((j) => j.fields.includes("software")).length;
+  const interest = (name: string) => page.getByRole("group", { name: "Interest" }).getByRole("button", { name: new RegExp(`^${name}`) });
+  await openBoard(page);
+  await expect(interest("Media & UX")).toBeVisible(); // no "More filters" needed
+  await interest("Software").click();
+  await expect(count(page)).toHaveText(new RegExp(`^${software} of ${TOTAL} jobs`));
+  await expect(page.getByText("Your interests are remembered on this device.")).toBeVisible();
+
+  await openBoard(page, "/"); // the next visit, on the plain address
+  await expect(interest("Software")).toHaveAttribute("aria-pressed", "true");
+  await expect(count(page)).toHaveText(new RegExp(`^${software} of ${TOTAL} jobs`));
+
+  await openBoard(page, "/?type=thesis"); // someone else's link: shown as sent
+  await expect(interest("Software")).toHaveAttribute("aria-pressed", "false");
+
+  await openBoard(page, "/");
+  await interest("All").click();
+  await openBoard(page, "/");
+  await expect(count(page)).toHaveText(new RegExp(`^${TOTAL} jobs`));
+});
+
+test("company chips follow the chosen interest", async ({ page }) => {
+  await openBoard(page, "/global/");
+  await page.getByRole("group", { name: "Interest" }).getByRole("button", { name: /^AI/ }).click();
+  await expect(page.getByRole("group", { name: "Companies" }).getByRole("button")).toHaveText(["All companies", "NVIDIA1"]);
+});
+
 test("company chips show only on the global and all boards", async ({ page }) => {
   await openBoard(page);
   await expect(page.getByRole("group", { name: "Companies" })).toHaveCount(0);
