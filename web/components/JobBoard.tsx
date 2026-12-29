@@ -22,6 +22,7 @@ import { useApplications } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
 import { useHidden } from "@/lib/useHidden";
 import { FEW_RESULTS } from "@/lib/suggest";
+import { rememberInterests, withInterests } from "@/lib/interests";
 import { getPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
@@ -63,7 +64,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   // after, so a view can be shared. URL changes we didn't make (back/forward)
   // flow back into state.
   const paramStr = params.toString();
-  const [filters, setFilters] = useState<Filters>(() => filtersFromParams(new URLSearchParams(paramStr), home));
+  const [filters, setFilters] = useState<Filters>(() => withInterests(filtersFromParams(new URLSearchParams(paramStr), home), paramStr));
   const [seenParams, setSeenParams] = useState(paramStr);
   // The query string we last pushed, until its URL arrives. Cleared then, so a
   // later back/forward to the same URL still restores filters.
@@ -107,8 +108,12 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     document.title = `${prefix}${filters.city === "dresden" ? "internstack · Student tech jobs" : where + " · internstack"}`;
   }, [filters.city]);
 
-  const update = (patch: Partial<Filters>) => setFilters((f) => ({ ...f, ...patch }));
+  const update = (patch: Partial<Filters>) => {
+    if (patch.fields) rememberInterests(patch.fields); // only the student's own choice, never a shared link's
+    setFilters((f) => ({ ...f, ...patch }));
+  };
   const reset = () => {
+    rememberInterests([]);
     setFilters((f) => ({ ...DEFAULT_FILTERS, city: f.city, job: f.job }));
     searchRef.current?.focus(); // the Clear button disappears; keep keyboard users in place
   };
@@ -146,15 +151,15 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     () => Object.fromEntries(BOARDS.map((b) => [b, allJobs.filter((j) => inCity(j, b)).length])),
     [allJobs],
   );
-  // Company chips on the global and "all" boards: every company with jobs here, largest first.
+  const index = useMemo(() => (jobs.length ? makeIndex(jobs) : null), [jobs]);
+  // Company chips on the global and "all" boards: every company with jobs that fit the other filters, largest first.
   const companies = useMemo(() => {
     if (filters.city !== "global" && filters.city !== "all") return [];
     const counts = new Map<string, number>();
-    for (const j of jobs) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
+    for (const j of applyFilters(jobs, { ...filters, company: null }, index)) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
     // The 20 largest: "All locations" has hundreds of employers; "All jobs at …" in a job still reaches the rest.
     return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
-  }, [jobs, filters.city]);
-  const index = useMemo(() => (jobs.length ? makeIndex(jobs) : null), [jobs]);
+  }, [jobs, filters, index]);
   const matching = useMemo(() => applyFilters(jobs, filters, index), [jobs, filters, index]);
   // "Not for me" jobs leave the list (a shared link to one still opens it) until "show" is on.
   const hiddenCount = matching.filter((j) => isHidden(j.id) && j.id !== filters.job).length;
@@ -255,7 +260,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 : `${filters.city === "all" ? "all locations" : BOARD_LABELS[filters.city]}.`}
           </span>
         </h1>
-        <p className="mt-3 text-[17px] leading-snug text-muted">Student jobs in AI, data and software. Updated daily.</p>
+        <p className="mt-3 text-[17px] leading-snug text-muted">Student jobs in AI, data, software and media. Pick your interest, see only your jobs.</p>
         {/* Phones: one scrollable line, so seven boards don't push the first job below the fold. */}
         <div
           role="group"

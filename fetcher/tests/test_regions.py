@@ -185,3 +185,15 @@ def test_smartrecruiters_sap_global(fixture_text):
         ("Bengaluru, India", "global", ["global"]),
     ]  # New York and Sao Leopoldo are dropped
     assert jobs[1].tags.startswith("Internship")
+
+
+@pytest.mark.parametrize("location, expected", [
+    ("Dublin, IE", "Dublin, Ireland"),  # Pinterest: the code confirms the hub's own country
+    ("Zurich, CH", "Zurich, Switzerland"),
+    ("Basel", "Basel, Switzerland"),
+    ("Dublin, CA", None),
+    ("Berlin, CT", None),
+    ("Meridian, ID", None),
+])
+def test_a_hub_with_its_own_country_code(location, expected):
+    assert place(location) == expected

@@ -1,5 +1,5 @@
 export type JobType = "werkstudent" | "internship" | "thesis";
-export type Field = "ai" | "data" | "software" | "hardware" | "business" | "other";
+export type Field = "ai" | "data" | "software" | "hardware" | "media" | "business" | "other";
 
 export interface JobLink {
   source: string;
@@ -88,6 +88,7 @@ export const FIELD_LABELS: Record<Field, string> = {
   data: "Data",
   software: "Software",
   hardware: "Electrical / Embedded",
+  media: "Media & UX",
   business: "Business IT",
   other: "Other CS",
 };
