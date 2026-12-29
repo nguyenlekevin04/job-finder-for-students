@@ -101,14 +101,14 @@ export function FilterBar({ filters, jobs, matches, shown, onChange, onCompany, 
       }}
       className="mt-3 flex flex-wrap items-center gap-2"
     >
-      {menu("field", "Field", filters.fields.map((f) => FIELD_LABELS[f]), () => (
+      {menu("field", "Interest", filters.fields.map((f) => FIELD_LABELS[f]), () => (
         <>
           {ALL_FIELDS.map((f) => (
             <Check key={f} on={filters.fields.includes(f)} count={matches({ fields: [f] }).length} onChange={() => onChange({ fields: toggle(filters.fields, f) })}>
               {FIELD_LABELS[f]}
             </Check>
           ))}
-          <p className="px-2 pt-2 text-xs text-muted">Your fields are remembered on this device.</p>
+          <p className="px-2 pt-2 text-xs text-muted">Your interests are remembered on this device.</p>
         </>
       ))}
       {menu("type", "Type", filters.types.map((t) => TYPE_LABELS[t]), () =>
