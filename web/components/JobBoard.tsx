@@ -122,7 +122,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
 
   const update = (patch: Partial<Filters>) => {
     if (patch.fields) rememberInterests(patch.fields); // only the student's own choice, never a shared link's
-    setFilters((f) => ({ ...f, ...patch }));
+    // Another board closes the open job, or a job that isn't there would pull the board back.
+    setFilters((f) => ({ ...f, ...(patch.city && patch.city !== f.city && { job: null }), ...patch }));
   };
   const reset = () => {
     rememberInterests([]);
@@ -179,6 +180,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const listKey = filtersToParams({ ...filters, job: null }).toString();
   const [paged, setPaged] = useState({ key: "", count: PAGE });
   const limit = Math.max(paged.key === listKey ? paged.count : PAGE, results.findIndex((j) => j.id === filters.job) + 1);
+  // Remembered, so the list doesn't shrink when another job opens.
+  if (limit > PAGE && (paged.key !== listKey || paged.count !== limit)) setPaged({ key: listKey, count: limit });
   const selected = wide ? (results.find((j) => j.id === filters.job) ?? results[0]) : undefined;
   // What the student can see, for the suggestions under a short list.
   const visible = useCallback((j: Job) => showHidden || !isHidden(j.id), [showHidden, isHidden]);
@@ -261,7 +264,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   }, []);
 
   // Shows whenever only some jobs are new; "since" links keep the switch so the filter stays clearable.
-  const showSince = newMode === "since" && !!sinceDay && (sinceCount < jobs.length || !!filters.since);
+  const showSince = !(filters.fresh && !filters.since) && newMode === "since" && !!sinceDay && (sinceCount < jobs.length || !!filters.since);
   const showWeek = !showSince && ((newMode === "week" && newCount > 0 && newCount < jobs.length) || filters.fresh);
   const actions = { onToggleSave: toggleSave, onStatus: setStatus, onHide: hideJob };
   // Always mounted, so screen readers announce the text when it appears.

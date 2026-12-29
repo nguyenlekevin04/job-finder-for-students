@@ -34,7 +34,7 @@ const pill = (on: boolean) =>
 /** "Type" when nothing is picked, else the choice itself ("Internship", "Type · 2"). */
 const summary = (name: string, picked: string[]) => (picked.length > 1 ? `${name} · ${picked.length}` : (picked[0] ?? name));
 
-/** One row of filter menus above the list. On phones a menu opens as a sheet from the bottom. */
+/** One row of filter menus above the list. Below lg a menu opens as a sheet from the bottom. */
 export function FilterBar({ filters, jobs, matches, shown, onChange, onCompany, onReset, activeCount, newLabel, newOn, onNew }: Props) {
   const [open, setOpen] = useState<Menu | null>(null);
   const bar = useRef<HTMLDivElement>(null);
@@ -60,22 +60,22 @@ export function FilterBar({ filters, jobs, matches, shown, onChange, onCompany, 
   }, [open]);
 
   const menu = (id: Menu, name: string, picked: string[], content: () => React.ReactNode) => (
-    <div className="sm:relative">
+    <div className="lg:relative">
       <button type="button" aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)} className={pill(picked.length > 0)}>
         <span className="truncate">{summary(name, picked)}</span>
         <ChevronIcon width={14} height={14} className={`shrink-0 ${open === id ? "rotate-180" : ""}`} />
       </button>
       {open === id && (
         <>
-          <div aria-hidden onClick={close} className="fixed inset-0 z-20 bg-black/50 sm:hidden" />
+          <div aria-hidden onClick={close} className="fixed inset-0 z-20 bg-black/50 lg:hidden" />
           <div
             role="group"
             aria-label={name}
-            className="z-30 flex flex-col border-line bg-canvas p-3 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:max-h-[75dvh] max-sm:rounded-t-2xl max-sm:border-t max-sm:pb-[max(1rem,env(safe-area-inset-bottom))] sm:absolute sm:top-full sm:left-0 sm:mt-2 sm:max-h-[min(420px,60vh)] sm:w-[300px] sm:rounded-xl sm:border sm:shadow-lg"
+            className={`z-30 flex flex-col border-line bg-canvas p-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:max-h-[75dvh] max-lg:rounded-t-2xl max-lg:border-t max-lg:pb-[max(1rem,env(safe-area-inset-bottom))] lg:absolute lg:top-full lg:mt-2 lg:max-h-[min(420px,60vh)] lg:w-[300px] lg:rounded-xl lg:border lg:shadow-lg ${id === "more" ? "lg:right-0" : "lg:left-0"}`}
           >
-            <p className="px-2 pb-1 text-sm font-semibold sm:hidden">{name}</p>
+            <p className="px-2 pb-1 text-sm font-semibold lg:hidden">{name}</p>
             <div className="min-h-0 overflow-y-auto">{content()}</div>
-            <button type="button" onClick={close} className="focus-ring mt-3 min-h-11 shrink-0 rounded-[10px] bg-btn font-semibold text-btn-ink sm:hidden">
+            <button type="button" onClick={close} className="focus-ring mt-3 min-h-11 shrink-0 rounded-[10px] bg-btn font-semibold text-btn-ink lg:hidden">
               Show {shown} {shown === 1 ? "job" : "jobs"}
             </button>
           </div>
