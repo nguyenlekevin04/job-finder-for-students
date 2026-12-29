@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Asked to add, find or fix jobs or companies? Follow `docs/adding-jobs.md`** (which list to edit, live check, how to ship). Contributors other than the owner have no Supabase, Vercel or secrets access and don't need it.
+
 ## What this is
 
 `docs/architecture.md` describes the system in depth (components, data model, availability rules, environments, security, key decisions). Keep it current when the architecture changes.
