@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   activeFilterCount,
   applyFilters,
@@ -27,16 +27,26 @@ import { getPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
 import { useLastVisit } from "@/lib/useLastVisit";
-import { FilterGroups, Option, SortSelect } from "./FilterGroups";
-import { SearchIcon, XIcon } from "./Icons";
+import { FilterBar, SortSelect } from "./FilterBar";
+import { PinIcon, SearchIcon, XIcon } from "./Icons";
 import { AlertButton } from "./AlertButton";
 import { DigestButton } from "./DigestButton";
-import { JobRow } from "./JobRow";
+import { JobDetail, jobPlace, JobRow } from "./JobRow";
 import { MoreJobs } from "./MoreJobs";
 import { InstallOffer } from "./InstallOffer";
 import { Welcome, WELCOME_KEY, WELCOME_RESUME } from "./Welcome";
-import { NewTicket } from "./NewTicket";
 import { EmptyState, ErrorState, LoadingList } from "./States";
+
+/** Jobs shown at first and added by each "Show more". */
+const PAGE = 25;
+
+// Wide screens show the open job beside the list; smaller ones open it under its row. Same width as Tailwind's lg.
+const WIDE = "(min-width: 64rem)";
+const onWide = (cb: () => void) => {
+  const m = matchMedia(WIDE);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
 
 export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const { state, retry } = useJobsFile();
@@ -47,11 +57,15 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   // Hiding a job or opening "All jobs at …" removes the button that had focus: move it to what replaced it.
   const undoRef = useRef<HTMLButtonElement>(null);
   const companyRef = useRef<HTMLParagraphElement>(null);
-  const focusNext = useRef<"undo" | "company" | "count" | null>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const focusNext = useRef<"undo" | "company" | "count" | "pane" | null>(null);
+  const focusRow = useRef<string | null>(null); // after "Show more": the first added job
   useEffect(() => {
     // Runs after every render; acts once, right after the click's re-render.
+    if (focusRow.current) document.getElementById(`row-${focusRow.current}`)?.querySelector("button")?.focus({ preventScroll: true });
+    focusRow.current = null;
     if (!focusNext.current) return;
-    ({ undo: undoRef, company: companyRef, count: countRef })[focusNext.current].current?.focus();
+    ({ undo: undoRef, company: companyRef, count: countRef, pane: paneRef })[focusNext.current].current?.focus();
     focusNext.current = null;
   });
   const { applications, setStatus } = useApplications();
@@ -99,8 +113,6 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     return () => clearTimeout(t);
   }, [filters]);
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
-
   // The tab title names the board ("Student tech jobs in Berlin"), so a shared link doesn't read as Dresden-only.
   useEffect(() => {
     const prefix = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging" ? "[STAGING] " : "";
@@ -110,14 +122,19 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
 
   const update = (patch: Partial<Filters>) => {
     if (patch.fields) rememberInterests(patch.fields); // only the student's own choice, never a shared link's
-    setFilters((f) => ({ ...f, ...patch }));
+    // Another board closes the open job, or a job that isn't there would pull the board back.
+    setFilters((f) => ({ ...f, ...(patch.city && patch.city !== f.city && { job: null }), ...patch }));
   };
   const reset = () => {
     rememberInterests([]);
     setFilters((f) => ({ ...DEFAULT_FILTERS, city: f.city, job: f.job }));
     searchRef.current?.focus(); // the Clear button disappears; keep keyboard users in place
   };
-  const openJob = (id: string) => setFilters((f) => ({ ...f, job: f.job === id ? null : id }));
+  const wide = useSyncExternalStore(onWide, () => matchMedia(WIDE).matches, () => false);
+  const openJob = (id: string, keyboard: boolean) => {
+    if (wide && keyboard) focusNext.current = "pane";
+    setFilters((f) => ({ ...f, job: f.job === id && !wide ? null : id }));
+  };
   const hideJob = (id: string) => {
     if (isHidden(id)) {
       unhide(id);
@@ -126,7 +143,10 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     hide(id);
     setJustHidden(id);
     focusNext.current = "undo";
-    setFilters((f) => (f.job === id ? { ...f, job: null } : f));
+    // Beside the list, the next job takes its place; the pane always shows one.
+    const at = results.findIndex((j) => j.id === id);
+    const next = wide ? (results[at + 1] ?? results[at - 1])?.id ?? null : null;
+    setFilters((f) => (wide || f.job === id ? { ...f, job: next } : f));
     track("hide_job");
   };
   // Saving a job you hid means you changed your mind: it comes back.
@@ -152,18 +172,17 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     [allJobs],
   );
   const index = useMemo(() => (jobs.length ? makeIndex(jobs) : null), [jobs]);
-  // Company chips on the global and "all" boards: every company with jobs that fit the other filters, largest first.
-  const companies = useMemo(() => {
-    if (filters.city !== "global" && filters.city !== "all") return [];
-    const counts = new Map<string, number>();
-    for (const j of applyFilters(jobs, { ...filters, company: null }, index)) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
-    // The 20 largest: "All locations" has hundreds of employers; "All jobs at …" in a job still reaches the rest.
-    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 20);
-  }, [jobs, filters, index]);
   const matching = useMemo(() => applyFilters(jobs, filters, index), [jobs, filters, index]);
   // "Not for me" jobs leave the list (a shared link to one still opens it) until "show" is on.
   const hiddenCount = matching.filter((j) => isHidden(j.id) && j.id !== filters.job).length;
   const results = showHidden ? matching : matching.filter((j) => !isHidden(j.id) || j.id === filters.job);
+  // A long board starts with one page; a changed filter starts over. The open job is always within reach.
+  const listKey = filtersToParams({ ...filters, job: null }).toString();
+  const [paged, setPaged] = useState({ key: "", count: PAGE });
+  const limit = Math.max(paged.key === listKey ? paged.count : PAGE, results.findIndex((j) => j.id === filters.job) + 1);
+  // Remembered, so the list doesn't shrink when another job opens.
+  if (limit > PAGE && (paged.key !== listKey || paged.count !== limit)) setPaged({ key: listKey, count: limit });
+  const selected = wide ? (results.find((j) => j.id === filters.job) ?? results[0]) : undefined;
   // What the student can see, for the suggestions under a short list.
   const visible = useCallback((j: Job) => showHidden || !isHidden(j.id), [showHidden, isHidden]);
   const visibleJobs = useMemo(() => jobs.filter(visible), [jobs, visible]);
@@ -226,8 +245,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   useEffect(() => {
     if (!data || scrolled.current) return;
     scrolled.current = true;
-    if (filters.job) document.getElementById(`row-${filters.job}`)?.scrollIntoView({ block: "start" });
-  }, [data, filters.job]);
+    if (filters.job) document.getElementById(`row-${filters.job}`)?.scrollIntoView({ block: wide ? "nearest" : "start" });
+  }, [data, filters.job, wide]);
 
   // "/" jumps to the search field, like the hint says.
   const searchRef = useRef<HTMLInputElement>(null);
@@ -244,46 +263,49 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-6 pt-6 sm:gap-10 sm:pt-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-14 lg:pt-12">
-      {/* Intro, search and filters */}
-      {/* max-h + scroll so short screens can reach every filter; px/pb keep focus rings inside the scroll box */}
-      <section className="lg:sticky lg:top-6 lg:-mx-1.5 lg:max-h-[calc(100vh-3rem)] lg:self-start lg:overflow-y-auto lg:px-1.5 lg:pb-1.5 lg:[scrollbar-color:var(--c-line)_transparent] lg:[scrollbar-width:thin]">
-        <h1 className="text-[34px] leading-[0.98] font-semibold tracking-[-0.05em] text-balance sm:text-[42px] xl:text-[48px]">
-          Student tech jobs
-          {filters.city === "remote" ? ", fully" : filters.city === "global" ? " at" : filters.city === "all" ? ", in" : ", made in"}{" "}
-          <span className="font-serif text-[1.12em] font-normal tracking-[-0.02em] text-orange-text">
-            {filters.city === "remote"
-              ? "remote."
-              : filters.city === "global"
-                ? "global companies."
-                : `${filters.city === "all" ? "all locations" : BOARD_LABELS[filters.city]}.`}
-          </span>
-        </h1>
-        <p className="mt-3 text-[17px] leading-snug text-muted">Student jobs in AI, data, software and media. Pick your interest, see only your jobs.</p>
-        {/* Phones: one scrollable line, so seven boards don't push the first job below the fold. */}
-        <div
-          role="group"
-          aria-label="City"
-          className="mt-4 flex gap-x-5 gap-y-2 text-[15px] whitespace-nowrap max-sm:-mx-1.5 max-sm:overflow-x-auto max-sm:px-1.5 max-sm:pb-1.5 max-sm:[scrollbar-width:none] sm:flex-wrap"
-        >
-          {BOARDS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-pressed={filters.city === c}
-              onClick={() => update({ city: c })}
-              className={`focus-ring hit rounded-sm border-b-2 pb-0.5 ${
-                filters.city === c ? "border-ink font-semibold" : "border-transparent text-muted hover:text-ink"
-              }`}
-            >
-              {BOARD_LABELS[c]}
-              {data && <span className="ml-1 text-xs tabular-nums">{cityCounts[c]}</span>}
-            </button>
-          ))}
-        </div>
+  // Shows whenever only some jobs are new; "since" links keep the switch so the filter stays clearable.
+  const showSince = !(filters.fresh && !filters.since) && newMode === "since" && !!sinceDay && (sinceCount < jobs.length || !!filters.since);
+  const showWeek = !showSince && ((newMode === "week" && newCount > 0 && newCount < jobs.length) || filters.fresh);
+  const actions = { onToggleSave: toggleSave, onStatus: setStatus, onHide: hideJob };
+  // Always mounted, so screen readers announce the text when it appears.
+  const undo = (
+    <div role="status">
+      {justHidden && isHidden(justHidden) && (
+        <p className="mb-4 flex flex-wrap items-baseline gap-x-3 border-l-2 border-rule pl-3 text-sm text-muted">
+          Hidden. You won’t see this job here again.
+          <button
+            ref={undoRef}
+            type="button"
+            onClick={() => {
+              unhide(justHidden);
+              setJustHidden(null);
+            }}
+            className="focus-ring hit link-u rounded text-ink"
+          >
+            Undo
+          </button>
+        </p>
+      )}
+    </div>
+  );
 
-        <div className="mt-6 flex items-center gap-3 border-b-2 border-rule py-1 text-lg">
+  return (
+    <div className="pt-6 sm:pt-8">
+      <h1 className="text-[28px] leading-none font-semibold tracking-[-0.045em] text-balance sm:text-[36px]">
+        Student tech jobs
+        {filters.city === "remote" ? ", fully" : filters.city === "global" ? " at" : filters.city === "all" ? ", in" : ", made in"}{" "}
+        <span className="font-serif text-[1.12em] font-normal tracking-[-0.02em] text-orange-text">
+          {filters.city === "remote"
+            ? "remote."
+            : filters.city === "global"
+              ? "global companies."
+              : `${filters.city === "all" ? "all locations" : BOARD_LABELS[filters.city]}.`}
+        </span>
+      </h1>
+
+      {/* What and where, side by side like on the big job sites. */}
+      <div className="mt-5 rounded-xl border-[1.5px] border-rule sm:flex">
+        <div className="flex min-w-0 flex-1 items-center gap-3 px-4">
           <SearchIcon width={19} height={19} className="shrink-0 text-muted" />
           <input
             ref={searchRef}
@@ -292,7 +314,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
             onChange={(e) => update({ q: e.target.value })}
             placeholder="Search jobs, companies, skills…"
             aria-label="Search jobs"
-            className="h-11 min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+            className="h-12 min-w-0 flex-1 bg-transparent text-[17px] outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
           />
           {filters.q ? (
             <button
@@ -302,7 +324,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 searchRef.current?.focus(); // the button unmounts; keep keyboard users in the field
               }}
               aria-label="Clear search"
-              className="focus-ring grid size-6 place-items-center rounded text-muted hover:text-ink"
+              className="focus-ring hit grid size-6 place-items-center rounded text-muted hover:text-ink"
             >
               <XIcon width={15} height={15} />
             </button>
@@ -310,43 +332,46 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
             <kbd className="hidden rounded-md border border-line px-1.5 font-sans text-xs text-muted sm:block">/</kbd>
           )}
         </div>
-
-        {/* Phones: filters fold away behind one button, so the first job shows on the first screen. */}
-        {data && (
-          <button
-            type="button"
-            onClick={() => setFiltersOpen((o) => !o)}
-            aria-expanded={filtersOpen}
-            aria-controls="filters"
-            className="focus-ring mt-4 inline-flex min-h-10 items-center gap-2 rounded text-[15px] font-semibold lg:hidden"
+        <label className="flex items-center gap-3 border-line px-4 max-sm:border-t sm:w-[270px] sm:border-l">
+          <PinIcon width={19} height={19} className="shrink-0 text-muted" />
+          <span className="sr-only">Location</span>
+          <select
+            value={filters.city}
+            onChange={(e) => update({ city: e.target.value as Board })}
+            className="focus-ring h-12 min-w-0 flex-1 cursor-pointer rounded bg-canvas text-[17px]"
           >
-            {filtersOpen ? "Hide filters" : "Filters"}
-            {active > 0 && <span className="rounded-full bg-btn px-2 py-0.5 text-xs text-btn-ink tabular-nums">{active}</span>}
-          </button>
-        )}
-        {data ? (
-          <div id="filters" className={filtersOpen ? "" : "max-lg:hidden"}>
-            <FilterGroups
-              filters={filters}
-              jobs={jobs}
-              countWith={(patch) => applyFilters(jobs, { ...filters, ...patch, job: null }, index).length}
-              onChange={update}
-              onReset={reset}
-              activeCount={active}
-              sinceMode={newMode === "since"}
-            />
-          </div>
-        ) : (
-          <div className="mt-6 space-y-3">
-            {Array.from({ length: 3 }, (_, i) => (
-              <div key={i} className="h-5 w-4/5 animate-pulse rounded bg-line" />
+            {BOARDS.map((c) => (
+              <option key={c} value={c}>
+                {BOARD_LABELS[c]}
+                {data && ` (${cityCounts[c]})`}
+              </option>
             ))}
-          </div>
-        )}
-      </section>
+          </select>
+        </label>
+      </div>
 
-      {/* Job list */}
-      <section className="min-w-0">
+      {data ? (
+        <FilterBar
+          filters={filters}
+          jobs={jobs}
+          matches={(patch) => applyFilters(jobs, { ...filters, ...patch }, index)}
+          shown={results.length}
+          onChange={update}
+          onCompany={(company) => {
+            showCompany(company);
+            track("company_chip");
+          }}
+          onReset={reset}
+          activeCount={active}
+          newLabel={showSince ? `${sinceCount} new since ${visitDayLabel(labelDay!)}` : showWeek ? `${newCount} new this week` : null}
+          newOn={showSince ? !!filters.since : filters.fresh}
+          onNew={() => update(showSince ? { since: filters.since ? null : sinceDay } : { fresh: !filters.fresh })}
+        />
+      ) : (
+        <div className="mt-3 h-10" />
+      )}
+
+      <section className="mt-6">
         {state.status === "loading" && <LoadingList />}
         {state.status === "error" && <ErrorState message={state.message} onRetry={retry} />}
         {data && (
@@ -367,24 +392,6 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
             )}
             {/* Never on a first load: only for students who came back or saved a job. */}
             <InstallOffer eligible={!welcome && (lastVisit != null || savedCount > 0)} />
-            {/* Highlighting "new" only means something when some jobs aren't. */}
-            {/* A shared ?since= link keeps its ticket even when everything is new, so the filter stays visible and clearable. */}
-            {newMode === "since" && sinceDay && (sinceCount < jobs.length || !!filters.since) && (
-              <NewTicket
-                since={labelDay}
-                count={sinceCount}
-                active={!!filters.since}
-                onToggle={() => update({ since: filters.since ? null : sinceDay })}
-              />
-            )}
-            {newMode === "nothing" && visitDay && visitDay !== localDay(new Date()) && (
-              <p className="mb-6 border-l-2 border-rule pl-3 text-sm text-muted">
-                Nothing new since {visitDayLabel(visitDay)}. The list updates every morning.
-              </p>
-            )}
-            {newMode === "week" && newCount > 0 && newCount < jobs.length && (
-              <NewTicket count={newCount} active={filters.fresh} onToggle={() => update({ fresh: !filters.fresh })} />
-            )}
             {/* A shared ?job= link to a job that closed since: say so instead of opening nothing. */}
             {filters.job && !jobs.some((j) => j.id === filters.job) && (
               <p role="status" className="mb-4 flex flex-wrap items-baseline gap-x-3 border-l-2 border-rule pl-3 text-sm text-muted">
@@ -401,36 +408,14 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 </button>
               </p>
             )}
-            {companies.length > 0 && (
-              <div
-                role="group"
-                aria-label="Companies"
-                className="mb-4 flex flex-wrap gap-x-[18px] gap-y-2 text-[15px] font-semibold tracking-[-0.02em]"
-              >
-                <Option on={!filters.company} onClick={() => update({ company: null })}>
-                  All companies
-                </Option>
-                {companies.map(([company, n]) => (
-                  <Option
-                    key={company}
-                    on={filters.company === company}
-                    count={n}
-                    onClick={() => {
-                      update({ company: filters.company === company ? null : company, job: null });
-                      track("company_chip");
-                    }}
-                  >
-                    {company}
-                  </Option>
-                ))}
-              </div>
-            )}
-            <div className="flex items-center justify-between gap-4 pb-2.5 text-[13px] text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 pb-1.5 text-[13px] text-muted">
               <span ref={countRef} tabIndex={-1} data-testid="results-count" aria-live="polite" className="focus-ring rounded">
                 {results.length === jobs.length ? `${jobs.length} jobs` : `${results.length} of ${jobs.length} jobs`}
                 {data.generatedAt ? ` · updated ${relativeTime(data.generatedAt)}` : " · first update pending"}
+                {newMode === "nothing" && visitDay && visitDay !== localDay(new Date()) && ` · nothing new since ${visitDayLabel(visitDay)}`}
               </span>
-              <span className="flex items-center gap-4">
+              <span className="flex flex-wrap items-center gap-x-4">
+                <AlertButton filters={filters} />
                 {isSearch(filters) && (
                   <button
                     type="button"
@@ -448,9 +433,6 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 )}
                 <SortSelect value={filters.sort} onChange={(sort) => update({ sort })} />
               </span>
-            </div>
-            <div className="pb-3">
-              <AlertButton filters={filters} />
             </div>
             {filters.company && (
               <p
@@ -473,25 +455,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 </button>
               </p>
             )}
-            {/* Always mounted, so screen readers announce the text when it appears. */}
-            <div role="status">
-              {justHidden && isHidden(justHidden) && (
-                <p className="mb-4 flex flex-wrap items-baseline gap-x-3 border-l-2 border-rule pl-3 text-sm text-muted">
-                  Hidden. You won’t see this job here again.
-                  <button
-                    ref={undoRef}
-                    type="button"
-                    onClick={() => {
-                      unhide(justHidden);
-                      setJustHidden(null);
-                    }}
-                    className="focus-ring hit link-u rounded text-ink"
-                  >
-                    Undo
-                  </button>
-                </p>
-              )}
-            </div>
+            {results.length === 0 && undo}
             {jobs.length === 0 ? (
               <EmptyState title="No jobs yet">The list is filled every morning. Check back soon.</EmptyState>
             ) : results.length === 0 ? (
@@ -502,25 +466,78 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 </button>
               </EmptyState>
             ) : (
-              <ol className="border-b-[1.5px] border-rule">
-                {results.map((job) => (
-                  <JobRow
-                    key={job.id}
-                    job={job}
-                    open={filters.job === job.id}
-                    onToggle={openJob}
-                    saved={isSaved(job.id)}
-                    application={applications[job.id]}
-                    onStatus={setStatus}
-                    onToggleSave={toggleSave}
-                    onCompany={filters.company === job.company ? undefined : showCompany}
-                    onHide={hideJob}
-                    hidden={isHidden(job.id)}
-                    showNew={(newMode === "since" && sinceCount < jobs.length) || (newMode === "week" && newCount < jobs.length)}
-                    newSince={newMode === "since" ? sinceDay : null}
-                  />
-                ))}
-              </ol>
+              <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-6">
+                <div className="min-w-0">
+                  {!wide && undo}
+                  <ol className="border-b border-line">
+                    {results.slice(0, limit).map((job) => (
+                      <JobRow
+                        key={job.id}
+                        job={job}
+                        open={wide ? selected?.id === job.id : filters.job === job.id}
+                        pane={wide}
+                        quickSave
+                        onToggle={openJob}
+                        saved={isSaved(job.id)}
+                        application={applications[job.id]}
+                        {...actions}
+                        onCompany={filters.company === job.company ? undefined : showCompany}
+                        hidden={isHidden(job.id)}
+                        showNew={(newMode === "since" && sinceCount < jobs.length) || (newMode === "week" && newCount < jobs.length)}
+                        newSince={newMode === "since" ? sinceDay : null}
+                      />
+                    ))}
+                  </ol>
+                  {results.length > limit && (
+                    <div className="mt-5 text-center">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          focusRow.current = results[limit].id;
+                          setPaged({ key: listKey, count: limit + PAGE });
+                        }}
+                        className="focus-ring min-h-11 w-full rounded-[10px] border-[1.5px] border-rule px-5 text-[15px] font-semibold hover:bg-ink/5"
+                      >
+                        Show {Math.min(PAGE, results.length - limit)} more
+                      </button>
+                      <p className="mt-2 text-[13px] text-muted">
+                        {limit} of {results.length} jobs
+                      </p>
+                    </div>
+                  )}
+                </div>
+                {wide && selected && (
+                  <div className="min-w-0">
+                    <div className="sticky top-4">
+                      {undo}
+                      <div
+                        key={selected.id} // a new job starts at the top of the pane
+                        ref={paneRef}
+                        role="region"
+                        aria-label="Job details"
+                        tabIndex={-1}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") document.getElementById(`row-${selected.id}`)?.querySelector("button")?.focus();
+                        }}
+                        className="focus-ring max-h-[calc(100vh-2rem)] overflow-y-auto rounded-xl border border-line p-6"
+                      >
+                        <h2 className="text-2xl leading-tight font-semibold tracking-[-0.035em]">{selected.title}</h2>
+                        <p className="mt-2 mb-5 text-[15px] text-muted">
+                          <b className="font-semibold text-ink">{selected.company}</b> · {jobPlace(selected)}
+                        </p>
+                        <JobDetail
+                          job={selected}
+                          saved={isSaved(selected.id)}
+                          application={applications[selected.id]}
+                          {...actions}
+                          onCompany={filters.company === selected.company ? undefined : showCompany}
+                          hidden={isHidden(selected.id)}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
             {results.length <= FEW_RESULTS && (
               <MoreJobs

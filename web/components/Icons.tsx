@@ -34,3 +34,9 @@ export const MoonIcon = (p: P) => (
 export const XIcon = (p: P) => (
   <svg {...base} {...p}><path d="M18 6 6 18M6 6l12 12" /></svg>
 );
+export const ChevronIcon = (p: P) => (
+  <svg {...base} {...p}><path d="m6 9 6 6 6-6" /></svg>
+);
+export const PinIcon = (p: P) => (
+  <svg {...base} {...p}><path d="M12 21s7-6.3 7-11.5a7 7 0 1 0-14 0C5 14.700 12 21 12 21z" /><circle cx="12" cy="9.500" r="2.500" /></svg>
+);
