@@ -29,7 +29,7 @@ from fetcher.sources import (  # noqa: E402
 from fetcher.availability import UNKNOWN, decide  # noqa: E402
 from fetcher.push import send_alerts  # noqa: E402
 from fetcher.store import JsonFileStore, get_store  # noqa: E402
-from fetcher.terms import extract_terms  # noqa: E402
+from fetcher.terms import extract_skills, extract_terms  # noqa: E402
 
 OUTPUT = ROOT / "web" / "public" / "jobs.json"  # local fallback when Supabase isn't configured
 
@@ -314,6 +314,7 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             "links": [link],
             "snippet": tags["snippet"],
             **terms,
+            "skills": extract_skills(r.company, r.title, r.tags, r.description),
         }
     for j in jobs.values():
         j["location"] = short_location(j["location"])

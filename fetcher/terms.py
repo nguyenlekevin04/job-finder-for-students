@@ -247,6 +247,61 @@ def extract_german(title: str, description: str) -> str | None:
     return None
 
 
+# ------------------------------------------------------------------ skills --
+# Name shown on the site -> pattern. Case matters where the word is also plain English or German
+# ("excel", "react", "go", "spark"). The site only lists skills that current jobs name.
+_LIST = r"(?=\s*[,/)])"  # single letters and "Go" count only inside a list: "Python, R, SQL", "C/C++"
+SKILLS: dict[str, re.Pattern[str]] = {name: re.compile(p) for name, p in {
+    "Python": r"(?i)\bpython\b",
+    "Java": r"\b(?:Java|JAVA)\b(?!\s?[Ss]cript)",
+    "JavaScript": r"(?i)\bjava\s?script\b",
+    "TypeScript": r"(?i)\btype\s?script\b",
+    "C": r"(?<![\w&.-])C" + _LIST + r"|(?i:embedded[- ]c\b(?![+#]))",
+    "C++": r"(?i)\bc\+\+",
+    "C#": r"(?i)\bc#|\.net\b",
+    "Go": r"(?i:\bgolang\b)|(?<![\w-])Go" + _LIST,
+    "Rust": r"\bRust\b",
+    "R": r"(?<![\w&.-])R" + _LIST,
+    "SQL": r"(?i)\b(?:postgre|my|t-)?sql\b",
+    "PHP": r"\bPHP\b",
+    "Kotlin": r"\bKotlin\b",
+    "Swift": r"\bSwift\b",
+    "HTML / CSS": r"\bHTML5?\b|\bCSS3?\b",
+    "React": r"\bReact(?:\.?js| Native)?\b",
+    "Node.js": r"(?i)\bnode\.?js\b",
+    "Docker": r"\bDocker\b",
+    "Kubernetes": r"(?i)\bkubernetes\b|\bk8s\b",
+    "AWS": r"\bAWS\b|\bAmazon Web Services\b",
+    "Azure": r"\bAzure\b",
+    "Google Cloud": r"\bGoogle Cloud\b|\bGCP\b",
+    "Git": r"\b(?:Git|GIT|GitHub|Github|GitLab|Gitlab)\b",
+    "Linux": r"(?i)\blinux\b",
+    "Excel": r"\b(?:MS[- ]|Microsoft )?Excel\b",
+    "Power BI": r"(?i)\bpower\s?bi\b",
+    "Tableau": r"\bTableau\b",
+    "SAP": r"\bSAP\b",
+    "MATLAB": r"(?i)\bmatlab\b",
+    "PyTorch": r"(?i)\bpytorch\b",
+    "TensorFlow": r"(?i)\btensorflow\b",
+    "Machine Learning": r"(?i)\bmachine[- ]learning\b|\bmaschinelle[ns]? lernen\b",
+    "LLMs": r"\bLLMs?\b|(?i:\blarge language models?\b)",
+    "Spark": r"\b(?:Py)?Spark\b",
+    "Databricks": r"\bDatabricks\b",
+    "Snowflake": r"\bSnowflake\b",
+    "Figma": r"\bFigma\b",
+    "Verilog / VHDL": r"(?i)\b(?:system)?verilog\b|\bvhdl\b",
+    "CAD": r"\bCAD\b",
+}.items()}
+
+
+def extract_skills(company: str, title: str, tags: str, description: str) -> list[str]:
+    """The skills a posting names, in SKILLS order. The company's own name isn't one (SAP, Databricks, AWS at Amazon)."""
+    text = _clean(f"{title}\n{tags}\n{description}")
+    own = set(re.findall(r"\w+", company.lower()))
+    return [name for name, pattern in SKILLS.items()
+            if name.lower() not in own and not (name == "AWS" and "amazon" in own) and pattern.search(text)]
+
+
 def extract_terms(title: str, tags: str, description: str) -> dict:
     """{"hoursMin", "hoursMax", "payAmount", "payUnit", "germanLevel"}; None for anything not stated."""
     hours_min, hours_max = extract_hours(title or "", tags or "", description or "")

@@ -6,6 +6,7 @@ import { jobDate } from "@/lib/filters";
 import { feedbackHref } from "@/lib/legal";
 import { deadlineIcs } from "@/lib/ics";
 import { isGermanPosting, translateUrl } from "@/lib/share";
+import { matched } from "@/lib/match";
 import { ageLabel, applyLabel, daysUntil, formatDate, isNew, jobTerms } from "@/lib/format";
 import { BOARD_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job } from "@/lib/types";
 import { STATUS_LABELS, STATUSES, type AppStatus, type Application } from "@/lib/useApplications";
@@ -21,6 +22,7 @@ interface DetailProps {
   onStatus?: (id: string, status: AppStatus | null) => void; // set where the status can be changed
   onCompany?: (company: string) => void; // "All jobs at …", on the board only
   onHide?: (id: string) => void; // "Not for me", on the board only
+  skills?: string[]; // the student's own, to point out the ones this job asks for
   hidden?: boolean; // shown while "show hidden" is on: offers "Show again" instead
 }
 
@@ -56,7 +58,8 @@ export function jobPlace(job: Job): string {
 }
 
 export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSave, ...detail }: Props) {
-  const { job, saved, onToggleSave, closed, application } = detail;
+  const { job, saved, onToggleSave, closed, application, skills = [] } = detail;
+  const hits = matched(job, skills);
   const fresh = showNew && !closed && (newSince ? job.firstSeen > newSince : isNew(job.firstSeen));
   const panelId = `job-${job.id}`;
   const typeLabel = closed ? "Closed" : job.types.map((t) => TYPE_LABELS[t]).join(" / ");
@@ -88,6 +91,7 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
             {typeLabel}
             {terms.line && ` · ${terms.line}`} · {ageLabel(job)}
           </span>
+          {hits.length > 0 && <span className="mt-1 block text-[13px] font-semibold text-sage-ink">✓ {hits.join(", ")}</span>}
           {application && (
             <span className="mt-1 block text-[13px] font-semibold text-ink" data-testid="app-status">
               {STATUS_LABELS[application.status]} · {formatDate(application.date)}
@@ -124,7 +128,7 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
 }
 
 /** Everything about one job: under its row on phones and the Saved page, beside the list on wide screens. */
-export function JobDetail({ job, closed, saved, onToggleSave, application, onStatus, onCompany, onHide, hidden }: DetailProps) {
+export function JobDetail({ job, closed, saved, onToggleSave, application, onStatus, onCompany, onHide, hidden, skills = [] }: DetailProps) {
   const primary = job.links[0];
   const deadlineDays = job.deadline ? daysUntil(job.deadline) : null;
   const terms = jobTerms(job);
@@ -144,6 +148,17 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onSta
           </Fact>
         )}
         <Fact label="Field">{job.fields.map((f) => FIELD_LABELS[f]).join(", ")}</Fact>
+        {!!job.skills?.length && (
+          <Fact label="Skills">
+            {job.skills.map((s, n) => (
+              <span key={s} className={skills.includes(s) ? "font-semibold" : ""}>
+                {n > 0 && ", "}
+                {skills.includes(s) && "✓ "}
+                {s}
+              </span>
+            ))}
+          </Fact>
+        )}
         <Fact label="Language">
           {job.germanLevel ? GERMAN_LABELS[job.germanLevel] : job.englishFriendly ? "English OK" : "Posting in German"}
           {!closed && isGermanPosting(job) && (

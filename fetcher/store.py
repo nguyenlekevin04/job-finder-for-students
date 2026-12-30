@@ -47,18 +47,20 @@ COLUMNS = {
     "payAmount": "pay_amount",
     "payUnit": "pay_unit",
     "germanLevel": "german_level",
+    "skills": "skills",
 }
 
 
 # Columns added after the first schema. A database that hasn't run the newer lines of
 # schema.sql yet (e.g. staging) still works: the fetcher drops these columns and warns.
-OPTIONAL_COLUMNS = {"hours_min", "hours_max", "pay_amount", "pay_unit", "german_level", "city", "cities"}
+OPTIONAL_COLUMNS = {"hours_min", "hours_max", "pay_amount", "pay_unit", "german_level", "city", "cities", "skills"}
 
 
 def to_row(job: dict, columns: dict[str, str] = COLUMNS) -> dict:
     row = {col: job.get(key) for key, col in columns.items()}
-    if "cities" in row and row["cities"] is None:  # jobs saved before the column existed
-        row["cities"] = []
+    for col in ("cities", "skills"):  # jobs saved before the column existed
+        if col in row and row[col] is None:
+            row[col] = []
     return row
 
 
