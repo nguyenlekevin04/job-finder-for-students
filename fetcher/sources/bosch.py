@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 
 from fetcher.classify import is_student_title
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_json, to_day
 
 NAME = "Bosch"
@@ -49,7 +49,7 @@ def parse_detail(data: dict) -> str:
     """Role and requirements text (skips the generic company blurb)."""
     sections = ((data.get("jobAd") or {}).get("sections")) or {}
     parts = [clean_text((sections.get(k) or {}).get("text")) for k in ("jobDescription", "qualifications")]
-    return " ".join(p for p in parts if p)[:4000]
+    return " ".join(p for p in parts if p)[:MAX_DESCRIPTION]
 
 
 def is_last_page(data: dict, page: int) -> bool:

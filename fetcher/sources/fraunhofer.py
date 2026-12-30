@@ -7,7 +7,7 @@ import time
 from bs4 import BeautifulSoup
 
 from fetcher.net import clean_text, de_date, get_text
-from fetcher.models import CITIES, Job
+from fetcher.models import CITIES, MAX_DESCRIPTION, Job
 
 NAME = "Fraunhofer"
 
@@ -49,7 +49,7 @@ def parse_detail(html: str) -> tuple[str, str | None]:
     body = soup.select_one(".jobdescription") or soup.select_one('[itemprop="description"]')
     date_el = soup.select_one('[data-careersite-propertyid="date"]')
     date = de_date(date_el.get_text(strip=True)) if date_el else None
-    return (clean_text(str(body))[:4000] if body else ""), date
+    return (clean_text(str(body))[:MAX_DESCRIPTION] if body else ""), date
 
 
 def is_last_page(page: list[Job]) -> bool:

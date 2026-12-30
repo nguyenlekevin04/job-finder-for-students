@@ -13,7 +13,7 @@ import time
 from dataclasses import dataclass
 
 from fetcher.classify import is_student_title
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_json, post_json, to_day
 from fetcher.regions import board_cities, place, places
 from fetcher.sources.globalfoundries import FEED_SLACK, PAGE, is_last_page, posted_on
@@ -112,7 +112,7 @@ def parse_detail(data: dict) -> tuple[list[str], str, str | None]:
     info = data.get("jobPostingInfo") or {}
     locs = [info.get("location") or "", *(info.get("additionalLocations") or [])]
     found = places(locs, (info.get("country") or {}).get("descriptor"))
-    return found, clean_text(info.get("jobDescription"))[:4000], to_day(info.get("startDate"))
+    return found, clean_text(info.get("jobDescription"))[:MAX_DESCRIPTION], to_day(info.get("startDate"))
 
 
 def make_job(t: Tenant, p: dict, found: list[str], description: str, posted: str | None) -> Job:

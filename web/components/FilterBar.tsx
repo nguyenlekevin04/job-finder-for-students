@@ -11,7 +11,7 @@ interface Props {
   matches: (patch: Partial<Filters>) => Job[]; // results if this option were applied to the current filters
   shown: number; // jobs in the list now
   onChange: (patch: Partial<Filters>) => void;
-  onCompany: (company: string) => void;
+  onCompany: (company: string | null) => void;
   onReset: () => void;
   activeCount: number;
   skills: string[]; // what the student said they can do
@@ -118,11 +118,7 @@ export function FilterBar({ filters, jobs, matches, shown, onChange, onCompany, 
               <Companies
                 jobs={matches({ company: null })}
                 current={filters.company}
-                onPick={(company) => {
-                  close();
-                  if (company) onCompany(company);
-                  else onChange({ company: null });
-                }}
+                onPick={onCompany} // stays open: on Windows every arrow key in a select is already a choice
               />
               <p className="text-xs text-muted">
                 Your interests are remembered on this device. International student?{" "}
@@ -185,7 +181,7 @@ function Companies({ jobs, current, onPick }: { jobs: Job[]; current: string | n
   );
 }
 
-export function SortSelect({ value, onChange }: { value: Sort; onChange: (s: Sort) => void }) {
+export function SortSelect({ value, canMatch, onChange }: { value: Sort; canMatch: boolean; onChange: (s: Sort) => void }) {
   return (
     <label className="flex items-center gap-1.5">
       <span className="sr-only">Sort jobs</span>
@@ -194,7 +190,7 @@ export function SortSelect({ value, onChange }: { value: Sort; onChange: (s: Sor
         onChange={(e) => onChange(e.target.value as Sort)}
         className="focus-ring min-h-10 cursor-pointer rounded bg-transparent pr-1 text-right text-muted hover:text-ink"
       >
-        <option value="match">Best match</option>
+        {canMatch && <option value="match">Best match</option>}
         <option value="newest">Newest</option>
         <option value="company">Company</option>
       </select>

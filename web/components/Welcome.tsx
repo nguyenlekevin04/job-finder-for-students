@@ -31,7 +31,9 @@ const chip =
 export function Welcome({ filters, home, startAtAlert, allJobs, skills, onSkills, onChange, onClose }: Props) {
   // The answers so far narrow what the next questions offer.
   const inPlace = (b: Board) => applyFilters(allJobs, { ...filters, city: b, q: "", company: null, since: null, fresh: false }, null);
-  const offered = [...new Set([...skills, ...topSkills(inPlace("all"))])];
+  // Stored skills that aren't among the usual ones keep their chip; fixed on opening, so chips don't move while tapping.
+  const [known] = useState(skills);
+  const offered = [...new Set([...topSkills(inPlace("all")), ...known])];
   const [step, setStep] = useState(startAtAlert ? -1 : 0); // -1 = the last one
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
@@ -102,7 +104,7 @@ export function Welcome({ filters, home, startAtAlert, allJobs, skills, onSkills
                   <button type="button" className="focus-ring min-h-10 rounded-[10px] bg-btn px-5 text-[15px] font-semibold text-btn-ink" onClick={() => answer({})}>
                     {skills.length ? "Next" : "None of these"}
                   </button>
-                  <span className="text-[13px] text-muted">Jobs that ask for these come first. Your answers stay on this device.</span>
+                  <span className="text-[13px] text-muted">Jobs that ask for these come first. Your skills stay on this device.</span>
                 </div>
               </>
             ),

@@ -11,6 +11,11 @@ from fetcher.terms import extract_skills
     ("PostgreSQL, C# and .NET", ["C#", "SQL"]),
     ("You excel at R&D, react fast and go to market. Vitamin C is free.", []),
     ("Our Go-to-market team, a spark of creativity", []),
+    ("Bewerbung an jobs@firma.net oder www.firma.net", []),
+    ("Prepare Go/No-Go decisions. Intel(R) Core, (C) 2026 ACME, Gebäude C, Dresden", []),
+    ("SAP R/3 Kenntnisse", ["SAP"]),
+    ("Excel in a fast-paced team, React to incidents", []),
+    ("Tools (Python, R), (R, MATLAB), .NET", ["Python", "C#", "R", "MATLAB"]),
     ("Grundlagen im maschinellen Lernen, LLMs", ["Machine Learning", "LLMs"]),
 ])
 def test_extract_skills(text, skills):

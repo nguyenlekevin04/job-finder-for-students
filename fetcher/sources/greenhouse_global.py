@@ -12,7 +12,7 @@ import html
 import re
 import time
 
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, to_day
 from fetcher.regions import board_cities, places
 from fetcher.sources.greenhouse import SITE, board
@@ -69,7 +69,7 @@ def parse(data: dict, token: str, company: str) -> list[Job]:
             cities=cities,
             posted_at=to_day(p.get("first_published") or p.get("updated_at")),
             tags=", ".join(d.get("name") or "" for d in p.get("departments") or []),
-            description=clean_text(html.unescape(p.get("content") or ""))[:4000],
+            description=clean_text(html.unescape(p.get("content") or ""))[:MAX_DESCRIPTION],
         ))
     return jobs
 

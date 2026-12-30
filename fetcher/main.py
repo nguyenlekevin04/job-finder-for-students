@@ -272,6 +272,8 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
         r.company = one_line(r.company)
         r.title = one_line(strip_company_prefix(r.title, r.company))
         r.location = one_line(r.location)
+        skills = extract_skills(r.company, r.title, r.tags, r.description)
+        r.description = r.description[:4000]  # what the classifier and the hours/pay rules are tuned for
         tags = classify(r)
         if not tags:
             continue
@@ -280,7 +282,7 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             jid = truncated_twin(jobs, r.title, r.company, r.source) or jid
         link = {"source": r.source, "url": r.url}
         posted_at = r.posted_at if r.posted_at and r.posted_at <= today else None  # a future date would sort first
-        terms = extract_terms(r.title, r.tags, r.description)  # full description, before the snippet cut
+        terms = extract_terms(r.title, r.tags, r.description)  # before the snippet cut
         if jid in jobs:
             # raw arrives in SOURCES order, so the first posting is the most trusted one: a later
             # copy (e.g. an aggregator's) only fills an empty date or snippet and can't replace its text.
@@ -314,7 +316,7 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             "links": [link],
             "snippet": tags["snippet"],
             **terms,
-            "skills": extract_skills(r.company, r.title, r.tags, r.description),
+            "skills": skills,
         }
     for j in jobs.values():
         j["location"] = short_location(j["location"])

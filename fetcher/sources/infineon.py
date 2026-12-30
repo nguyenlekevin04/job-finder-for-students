@@ -10,7 +10,7 @@ import re
 import time
 
 from fetcher.classify import is_student_title
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_json, to_day
 from fetcher.regions import board_cities, places
 
@@ -75,7 +75,7 @@ def parse_global(data: dict) -> list[Job]:
 def parse_detail(data: dict) -> str:
     """Description text of one posting, without the shared intro."""
     text = clean_text(((data.get("data") or {}).get("jobDescription")))
-    return OUTRO.sub("", INTRO.sub("", text))[:4000]
+    return OUTRO.sub("", INTRO.sub("", text))[:MAX_DESCRIPTION]
 
 
 def is_last_page(data: dict, page: int) -> bool:

@@ -24,7 +24,7 @@ import { useHidden } from "@/lib/useHidden";
 import { FEW_RESULTS } from "@/lib/suggest";
 import { BEST, matched, rememberSkills, storedSkills } from "@/lib/match";
 import { rememberInterests, withInterests } from "@/lib/interests";
-import { getPref } from "@/lib/prefs";
+import { getPref, setPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
 import { useLastVisit } from "@/lib/useLastVisit";
@@ -365,14 +365,16 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
           shown={results.length}
           onChange={update}
           onCompany={(company) => {
-            showCompany(company);
-            track("company_chip");
+            update({ company, job: null });
+            if (company) track("company_chip");
           }}
           onReset={reset}
           activeCount={active}
           skills={skills}
           onSetup={() => {
             setReopened(true);
+            if (welcome) setPref(WELCOME_KEY, "skip");
+            else setFilters((f) => ({ ...f, q: "", company: null, since: null, fresh: false })); // the setup's counts don't know them
             setWelcome(!welcome);
           }}
         >
@@ -458,7 +460,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
               </span>
               <span className="flex flex-wrap items-center gap-x-4">
                 <AlertButton filters={filters} />
-                <SortSelect value={filters.sort === "match" && !canMatch ? "newest" : filters.sort} onChange={(sort) => update({ sort })} />
+                <SortSelect value={filters.sort === "match" && !canMatch ? "newest" : filters.sort} canMatch={canMatch} onChange={(sort) => update({ sort })} />
               </span>
             </div>
             {filters.company && (

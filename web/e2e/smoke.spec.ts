@@ -61,8 +61,8 @@ test("the global board lists global companies' jobs at their real places; the co
   await expect(count(page)).toHaveText(new RegExp(`^2 of ${GLOBAL.length} jobs`));
   await expect(page).toHaveURL(/\/global\/\?company=NVIDIA/);
 
-  await filtersButton(page).click();
-  await companies.selectOption("All companies");
+  await companies.selectOption("All companies"); // the panel stays open
+  await page.keyboard.press("Escape");
   await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
   await expect(page).not.toHaveURL(/company=/);
 

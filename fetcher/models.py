@@ -7,6 +7,9 @@ from dataclasses import dataclass, field
 CITIES = {"dresden": "Dresden", "leipzig": "Leipzig", "chemnitz": "Chemnitz", "berlin": "Berlin"}
 
 
+MAX_DESCRIPTION = 20_000  # characters a source keeps: requirements often come last
+
+
 @dataclass
 class Job:
     """A raw posting as a source returns it, before classification."""

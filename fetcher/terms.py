@@ -250,24 +250,26 @@ def extract_german(title: str, description: str) -> str | None:
 # ------------------------------------------------------------------ skills --
 # Name shown on the site -> pattern. Case matters where the word is also plain English or German
 # ("excel", "react", "go", "spark"). The site only lists skills that current jobs name.
-_LIST = r"(?=\s*[,/)])"  # single letters and "Go" count only inside a list: "Python, R, SQL", "C/C++"
+# "R" and "Go" count only inside a list ("Python, R, SQL"), "C" only next to another language ("C/C++"):
+# "(R)", "R/3", "Go/No-Go" and "Gebäude C, Dresden" are something else.
+_LIST = r"(?=\s*[,/)])"
 SKILLS: dict[str, re.Pattern[str]] = {name: re.compile(p) for name, p in {
     "Python": r"(?i)\bpython\b",
     "Java": r"\b(?:Java|JAVA)\b(?!\s?[Ss]cript)",
     "JavaScript": r"(?i)\bjava\s?script\b",
     "TypeScript": r"(?i)\btype\s?script\b",
-    "C": r"(?<![\w&.-])C" + _LIST + r"|(?i:embedded[- ]c\b(?![+#]))",
+    "C": r"(?<![\w&.-])C\s*(?:[,/]|und|and|or|oder)\s*(?:C\+\+|C#|Python|Java|Rust|Assembl|MATLAB|Matlab)|(?i:embedded[- ]c\b(?![+#]))",
     "C++": r"(?i)\bc\+\+",
-    "C#": r"(?i)\bc#|\.net\b",
-    "Go": r"(?i:\bgolang\b)|(?<![\w-])Go" + _LIST,
+    "C#": r"(?i:\bc#)|(?<![\w@/])\.(?:NET|Net)\b|\bASP\.NET\b",
+    "Go": r"(?i:\bgolang\b)|(?<![\w-])Go(?!\s?/\s?No)" + _LIST,
     "Rust": r"\bRust\b",
-    "R": r"(?<![\w&.-])R" + _LIST,
+    "R": r"(?<![\w&.(-])R(?!/\d)" + _LIST + r"|(?<=\()R(?=\s*[,/])",
     "SQL": r"(?i)\b(?:postgre|my|t-)?sql\b",
     "PHP": r"\bPHP\b",
     "Kotlin": r"\bKotlin\b",
     "Swift": r"\bSwift\b",
     "HTML / CSS": r"\bHTML5?\b|\bCSS3?\b",
-    "React": r"\bReact(?:\.?js| Native)?\b",
+    "React": r"\bReact(?:\.?js| Native)?\b(?!\s+(?:to|quickly)\b)",
     "Node.js": r"(?i)\bnode\.?js\b",
     "Docker": r"\bDocker\b",
     "Kubernetes": r"(?i)\bkubernetes\b|\bk8s\b",
@@ -276,7 +278,7 @@ SKILLS: dict[str, re.Pattern[str]] = {name: re.compile(p) for name, p in {
     "Google Cloud": r"\bGoogle Cloud\b|\bGCP\b",
     "Git": r"\b(?:Git|GIT|GitHub|Github|GitLab|Gitlab)\b",
     "Linux": r"(?i)\blinux\b",
-    "Excel": r"\b(?:MS[- ]|Microsoft )?Excel\b",
+    "Excel": r"\b(?:MS[- ]|Microsoft )?Excel\b(?!\s+(?:in|at|as)\b)",
     "Power BI": r"(?i)\bpower\s?bi\b",
     "Tableau": r"\bTableau\b",
     "SAP": r"\bSAP\b",
