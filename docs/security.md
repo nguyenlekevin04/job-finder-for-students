@@ -18,7 +18,10 @@ Results of `/hackerattack` runs (Kevin, `.claude/agents/kevin.md`). Newest first
 | 6 | Low | One oversized job or half an emoji blocked all syncing | Fixed: title and company are cut, big items are skipped, broken characters dropped |
 | 7 | Info | Broken optional fields in a synced job; incomplete setup steps; the row limit revealed whether an account was full | Fixed |
 
-**Accepted:** jobs a student saves without signing in belong to the browser, so they move into the next account that signs in there (the sign-in page says so).
+**Accepted:**
+- Jobs a student saves without signing in belong to the browser, so they move into the next account that signs in there (the sign-in page says so).
+- One account that keeps rewriting its rows can reach the 200 MB ceiling and pause syncing for everyone; the job board and what students have on their devices aren't affected. Recovery: delete that user in Supabase, then run `vacuum full public.user_items`. A per-account write limit comes if it ever happens.
+- After a failed account deletion, a job removed next can come back once. Restoring the sync marker instead could empty the device if the deletion did go through and only its answer was lost.
 
 **Not tested:** the real Google flow, `delete_account()` with a real user, autovacuum on production.
 

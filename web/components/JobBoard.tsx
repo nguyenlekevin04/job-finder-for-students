@@ -16,7 +16,7 @@ import {
   type Filters,
 } from "@/lib/filters";
 import { filterEvents, track } from "@/lib/analytics";
-import { BOARD_LABELS, BOARDS, type Board, type Job } from "@/lib/types";
+import { ALL_FIELDS, BOARD_LABELS, BOARDS, type Board, type Job } from "@/lib/types";
 import { isNew, localDay, relativeTime, visitDayLabel } from "@/lib/format";
 import { useApplications } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
@@ -97,7 +97,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     const onSynced = (e: Event) => {
       setSkills(storedSkills());
       const before = (e as CustomEvent<Filters["fields"]>).detail.join();
-      if (before || !window.location.search) setFilters((f) => (f.fields.join() === before ? { ...f, fields: storedInterests() } : f));
+      if (before || !window.location.search) setFilters((f) => (ALL_FIELDS.filter((x) => f.fields.includes(x)).join() === before ? { ...f, fields: storedInterests() } : f));
     };
     window.addEventListener("dsj:synced", onSynced);
     return () => window.removeEventListener("dsj:synced", onSynced);
