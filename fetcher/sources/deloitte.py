@@ -17,7 +17,7 @@ import time
 import requests
 
 from fetcher.classify import classify
-from fetcher.models import CITIES, Job
+from fetcher.models import CITIES, MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_text, to_day
 
 NAME = "Deloitte"
@@ -62,7 +62,7 @@ def parse_detail(text: str) -> tuple[str, str | None]:
         except ValueError:
             continue
         if isinstance(data, dict) and data.get("@type") == "JobPosting":
-            return clean_text(data.get("description"))[:4000], to_day(data.get("datePosted"))
+            return clean_text(data.get("description"))[:MAX_DESCRIPTION], to_day(data.get("datePosted"))
     return "", None
 
 

@@ -10,7 +10,7 @@ import time
 
 import requests
 
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import get_json, to_day
 from fetcher.regions import board_cities, places
 
@@ -41,7 +41,7 @@ def parse(data: list, company: str) -> list[Job]:
             cities=cities,
             posted_at=to_day((p.get("createdAt") or 0) / 1000 or None),
             tags=", ".join(filter(None, [cat.get("team"), cat.get("commitment")])),
-            description=(p.get("descriptionPlain") or "")[:4000],
+            description=(p.get("descriptionPlain") or "")[:MAX_DESCRIPTION],
         ))
     return jobs
 

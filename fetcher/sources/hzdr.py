@@ -6,7 +6,7 @@ import re
 from bs4 import BeautifulSoup
 
 from fetcher.net import clean_text, get_text
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 
 NAME = "HZDR"
 
@@ -34,7 +34,7 @@ def parse(html: str) -> list[Job]:
             company=f"HZDR – {dept.group(1).strip()}" if dept else "HZDR",
             url=f"{LIST}#BId{job_id}",
             tags=kind,  # e.g. "Master theses / Compulsory internship"
-            description=text[:4000],
+            description=text[:MAX_DESCRIPTION],
         ))
     return jobs
 

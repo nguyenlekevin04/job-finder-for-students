@@ -10,7 +10,7 @@ import time
 from datetime import date, timedelta
 
 from fetcher.classify import is_student_title
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_json, post_json, to_day
 
 NAME = "GlobalFoundries"
@@ -62,7 +62,7 @@ def parse_list(data: dict, today: date | None = None) -> list[Job]:
 def parse_detail(data: dict) -> tuple[str, str | None]:
     """(description, posted day) of one posting."""
     info = data.get("jobPostingInfo") or {}
-    return INTRO.sub("", clean_text(info.get("jobDescription")))[:4000], to_day(info.get("startDate"))
+    return INTRO.sub("", clean_text(info.get("jobDescription")))[:MAX_DESCRIPTION], to_day(info.get("startDate"))
 
 
 def is_last_page(data: dict, page: int, total: int) -> bool:

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   activeFilterCount,
   applyFilters,
@@ -22,8 +22,9 @@ import { useApplications } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
 import { useHidden } from "@/lib/useHidden";
 import { FEW_RESULTS } from "@/lib/suggest";
+import { BEST, matched, rememberSkills, storedSkills } from "@/lib/match";
 import { rememberInterests, withInterests } from "@/lib/interests";
-import { getPref } from "@/lib/prefs";
+import { getPref, setPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
 import { useLastVisit } from "@/lib/useLastVisit";
@@ -79,6 +80,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   // flow back into state.
   const paramStr = params.toString();
   const [filters, setFilters] = useState<Filters>(() => withInterests(filtersFromParams(new URLSearchParams(paramStr), home), paramStr));
+  const [skills, setSkills] = useState<string[]>(storedSkills);
   const [seenParams, setSeenParams] = useState(paramStr);
   // The query string we last pushed, until its URL arrives. Cleared then, so a
   // later back/forward to the same URL still restores filters.
@@ -172,10 +174,13 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     [allJobs],
   );
   const index = useMemo(() => (jobs.length ? makeIndex(jobs) : null), [jobs]);
-  const matching = useMemo(() => applyFilters(jobs, filters, index), [jobs, filters, index]);
+  const matching = useMemo(() => applyFilters(jobs, filters, index, skills), [jobs, filters, index, skills]);
   // "Not for me" jobs leave the list (a shared link to one still opens it) until "show" is on.
   const hiddenCount = matching.filter((j) => isHidden(j.id) && j.id !== filters.job).length;
   const results = showHidden ? matching : matching.filter((j) => !isHidden(j.id) || j.id === filters.job);
+  // The jobs that name the student's skills, set apart on top. A search ranks title hits first, so not then.
+  const best = filters.sort === "match" && !filters.q.trim() ? Math.min(BEST, results.filter((j) => matched(j, skills).length).length) : 0;
+  const canMatch = skills.length > 0 || filters.fields.length > 0;
   // A long board starts with one page; a changed filter starts over. The open job is always within reach.
   const listKey = filtersToParams({ ...filters, job: null }).toString();
   const [paged, setPaged] = useState({ key: "", count: PAGE });
@@ -210,6 +215,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const markDay = lastVisit?.seen ?? null;
   // First visit on a plain board link: offer the 3-tap setup once (decided when the data is in).
   const [welcome, setWelcome] = useState<boolean | null>(null);
+  const [reopened, setReopened] = useState(false); // from the "Find my matches" button
   const [welcomeResume] = useState(() => typeof window !== "undefined" && getPref(WELCOME_KEY) === WELCOME_RESUME);
   if (welcome === null && data && lastVisit !== undefined) {
     setWelcome(
@@ -266,7 +272,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   // Shows whenever only some jobs are new; "since" links keep the switch so the filter stays clearable.
   const showSince = !(filters.fresh && !filters.since) && newMode === "since" && !!sinceDay && (sinceCount < jobs.length || !!filters.since);
   const showWeek = !showSince && ((newMode === "week" && newCount > 0 && newCount < jobs.length) || filters.fresh);
-  const actions = { onToggleSave: toggleSave, onStatus: setStatus, onHide: hideJob };
+  const newOn = showSince ? !!filters.since : filters.fresh;
+  const actions = { skills, onToggleSave: toggleSave, onStatus: setStatus, onHide: hideJob };
   // Always mounted, so screen readers announce the text when it appears.
   const undo = (
     <div role="status">
@@ -358,15 +365,35 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
           shown={results.length}
           onChange={update}
           onCompany={(company) => {
-            showCompany(company);
-            track("company_chip");
+            update({ company, job: null });
+            if (company) track("company_chip");
           }}
           onReset={reset}
           activeCount={active}
-          newLabel={showSince ? `${sinceCount} new since ${visitDayLabel(labelDay!)}` : showWeek ? `${newCount} new this week` : null}
-          newOn={showSince ? !!filters.since : filters.fresh}
-          onNew={() => update(showSince ? { since: filters.since ? null : sinceDay } : { fresh: !filters.fresh })}
-        />
+          skills={skills}
+          onSetup={() => {
+            setReopened(true);
+            if (welcome) setPref(WELCOME_KEY, "skip");
+            else setFilters((f) => ({ ...f, q: "", company: null, since: null, fresh: false })); // the setup's counts don't know them
+            setWelcome(!welcome);
+          }}
+        >
+          {isSearch(filters) && (
+            <button
+              type="button"
+              disabled={savedSearches.isSaved(searchKey(filters))}
+              onClick={() => {
+                // Everything on the board now counts as seen, whatever "since" view is active.
+                const newest = jobs.reduce<string | null>((m, j) => (!m || j.firstSeen > m ? j.firstSeen : m), null);
+                savedSearches.add(searchKey(filters), newest);
+                track("save_search");
+              }}
+              className="focus-ring hit link-u rounded font-semibold text-ink disabled:no-underline disabled:opacity-70"
+            >
+              {savedSearches.isSaved(searchKey(filters)) ? "Saved ✓" : "Save search"}
+            </button>
+          )}
+        </FilterBar>
       ) : (
         <div className="mt-3 h-10" />
       )}
@@ -380,8 +407,13 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
               <Welcome
                 filters={filters}
                 home={home}
-                startAtAlert={welcomeResume}
-                counts={cityCounts}
+                startAtAlert={welcomeResume && !reopened}
+                allJobs={allJobs}
+                skills={skills}
+                onSkills={(s) => {
+                  rememberSkills(s);
+                  setSkills(s);
+                }}
                 onChange={(patch) => {
                   // Setup answers aren't counted as filter use (privacy page: "not your answers").
                   counted.current = { ...counted.current, ...patch };
@@ -411,27 +443,24 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
             <div className="flex flex-wrap items-center justify-between gap-x-4 pb-1.5 text-[13px] text-muted">
               <span ref={countRef} tabIndex={-1} data-testid="results-count" aria-live="polite" className="focus-ring rounded">
                 {results.length === jobs.length ? `${jobs.length} jobs` : `${results.length} of ${jobs.length} jobs`}
-                {data.generatedAt ? ` · updated ${relativeTime(data.generatedAt)}` : " · first update pending"}
                 {newMode === "nothing" && visitDay && visitDay !== localDay(new Date()) && ` · nothing new since ${visitDayLabel(visitDay)}`}
+                {(showSince || showWeek) && (
+                  <>
+                    {" · "}
+                    <button
+                      type="button"
+                      aria-pressed={newOn}
+                      onClick={() => update(showSince ? { since: filters.since ? null : sinceDay } : { fresh: !filters.fresh })}
+                      className={`focus-ring hit link-u rounded ${newOn ? "bg-sage px-1.5 text-sage-ink" : "text-ink"}`}
+                    >
+                      {showSince ? `${sinceCount} new since ${visitDayLabel(labelDay!)}` : `${newCount} new this week`}
+                    </button>
+                  </>
+                )}
               </span>
               <span className="flex flex-wrap items-center gap-x-4">
                 <AlertButton filters={filters} />
-                {isSearch(filters) && (
-                  <button
-                    type="button"
-                    disabled={savedSearches.isSaved(searchKey(filters))}
-                    onClick={() => {
-                      // Everything on the board now counts as seen, whatever "since" view is active.
-                      const newest = jobs.reduce<string | null>((m, j) => (!m || j.firstSeen > m ? j.firstSeen : m), null);
-                      savedSearches.add(searchKey(filters), newest);
-                      track("save_search");
-                    }}
-                    className="focus-ring hit link-u rounded font-semibold text-ink disabled:no-underline disabled:opacity-70"
-                  >
-                    {savedSearches.isSaved(searchKey(filters)) ? "Saved ✓" : "Save search"}
-                  </button>
-                )}
-                <SortSelect value={filters.sort} onChange={(sort) => update({ sort })} />
+                <SortSelect value={filters.sort === "match" && !canMatch ? "newest" : filters.sort} canMatch={canMatch} onChange={(sort) => update({ sort })} />
               </span>
             </div>
             {filters.company && (
@@ -470,22 +499,26 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 <div className="min-w-0">
                   {!wide && undo}
                   <ol className="border-b border-line">
-                    {results.slice(0, limit).map((job) => (
-                      <JobRow
-                        key={job.id}
-                        job={job}
-                        open={wide ? selected?.id === job.id : filters.job === job.id}
-                        pane={wide}
-                        quickSave
-                        onToggle={openJob}
-                        saved={isSaved(job.id)}
-                        application={applications[job.id]}
-                        {...actions}
-                        onCompany={filters.company === job.company ? undefined : showCompany}
-                        hidden={isHidden(job.id)}
-                        showNew={(newMode === "since" && sinceCount < jobs.length) || (newMode === "week" && newCount < jobs.length)}
-                        newSince={newMode === "since" ? sinceDay : null}
-                      />
+                    {results.slice(0, limit).map((job, i) => (
+                      <Fragment key={job.id}>
+                        {best > 0 && (i === 0 || i === best) && (
+                          <li className="border-t border-line pt-5 pb-2 text-[15px] font-semibold">{i === 0 ? "Best matches for you" : "More jobs"}</li>
+                        )}
+                        <JobRow
+                          job={job}
+                          open={wide ? selected?.id === job.id : filters.job === job.id}
+                          pane={wide}
+                          quickSave
+                          onToggle={openJob}
+                          saved={isSaved(job.id)}
+                          application={applications[job.id]}
+                          {...actions}
+                          onCompany={filters.company === job.company ? undefined : showCompany}
+                          hidden={isHidden(job.id)}
+                          showNew={(newMode === "since" && sinceCount < jobs.length) || (newMode === "week" && newCount < jobs.length)}
+                          newSince={newMode === "since" ? sinceDay : null}
+                        />
+                      </Fragment>
                     ))}
                   </ol>
                   {results.length > limit && (
@@ -561,6 +594,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                 </button>
               </p>
             )}
+            {data.generatedAt && <p className="mt-6 text-[13px] text-muted">Updated {relativeTime(data.generatedAt)}. New jobs arrive every morning.</p>}
             <DigestButton jobs={digest} filters={filters} />
           </>
         )}

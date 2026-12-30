@@ -36,6 +36,9 @@ alter table public.jobs add column if not exists city text not null default 'dre
 -- Every board city the job names (a job open in Leipzig and Berlin shows on both boards).
 alter table public.jobs add column if not exists cities text[] not null default '{}';
 
+-- Skills the posting names (fetcher/terms.py SKILLS), read from the full text before the snippet cut.
+alter table public.jobs add column if not exists skills text[] not null default '{}';
+
 -- No query needs this index: stale rows are deleted by id.
 drop index if exists public.jobs_last_seen_idx;
 

@@ -1,9 +1,11 @@
 import { isNew, localDay } from "./format";
+import { score } from "./match";
 import { search, titleMatches, type SearchIndex } from "./search";
 export { makeIndex } from "./search";
 import { ALL_FIELDS, ALL_TYPES, BOARD_LABELS, BOARDS, type Board, type Field, type Job, type JobType, type Place } from "./types";
 
-export type Sort = "newest" | "company";
+/** "match" = what fits the student's skills and fields first; without any it is the newest order. */
+export type Sort = "match" | "newest" | "company";
 
 export interface Filters {
   city: Board; // a city's board (only jobs there), "global" (global companies), "remote" (only remote jobs) or "all"
@@ -20,6 +22,8 @@ export interface Filters {
   job: string | null; // the expanded job; not a filter, but shared through the URL
 }
 
+const SORTS: Sort[] = ["match", "newest", "company"];
+
 export const DEFAULT_FILTERS: Filters = {
   city: "dresden",
   q: "",
@@ -30,7 +34,7 @@ export const DEFAULT_FILTERS: Filters = {
   fresh: false,
   hours: false,
   since: null,
-  sort: "newest",
+  sort: "match",
   company: null,
   job: null,
 };
@@ -80,7 +84,7 @@ export function filtersFromParams(p: URLSearchParams, home: Board = "dresden"): 
     fresh: p.get("new") === "1",
     hours: p.get("hours") === String(HOURS_LIMIT),
     since: day(p.get("since")),
-    sort: p.get("sort") === "company" ? "company" : "newest",
+    sort: SORTS.find((s) => s === p.get("sort")) ?? "match",
     company: p.get("company")?.trim().slice(0, 200) || null,
     job: p.get("job") || null,
   };
@@ -98,7 +102,7 @@ export function filtersToParams(f: Filters, home: Board = "dresden"): URLSearchP
   if (f.fresh) p.set("new", "1");
   if (f.hours) p.set("hours", String(HOURS_LIMIT));
   if (f.since) p.set("since", f.since);
-  if (f.sort !== "newest") p.set("sort", f.sort);
+  if (f.sort !== "match") p.set("sort", f.sort);
   if (f.company) p.set("company", f.company);
   if (f.job) p.set("job", f.job);
   return p;
@@ -141,7 +145,7 @@ export function isExpired(job: Job, today = localDay(new Date())): boolean {
   return !!job.deadline && job.deadline < today;
 }
 
-export function applyFilters(jobs: Job[], f: Filters, index: SearchIndex | null): Job[] {
+export function applyFilters(jobs: Job[], f: Filters, index: SearchIndex | null, skills: string[] = []): Job[] {
   let result = jobs;
   const q = f.q.trim();
   if (q && index) {
@@ -163,9 +167,11 @@ export function applyFilters(jobs: Job[], f: Filters, index: SearchIndex | null)
   // With a search, jobs whose title or company matches come first; the chosen sort applies within.
   const top = q && index ? titleMatches(result, q, index) : null;
   const rank = (j: Job) => (top?.has(j.id) ? 0 : 1);
+  const fit = f.sort === "match" && (skills.length || f.fields.length) ? new Map(result.map((j) => [j.id, score(j, skills, f.fields, jobDate(j))])) : null;
   return [...result].sort(
     (a, b) =>
       rank(a) - rank(b) ||
+      (fit ? fit.get(b.id)! - fit.get(a.id)! : 0) ||
       (f.sort === "company"
         ? a.company.localeCompare(b.company, "de") || a.title.localeCompare(b.title, "de")
         : jobDate(b).localeCompare(jobDate(a)) || b.firstSeen.localeCompare(a.firstSeen)),

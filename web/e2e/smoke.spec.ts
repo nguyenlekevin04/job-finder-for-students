@@ -11,15 +11,21 @@ const BOOKMARKS = "dsj:bookmarks:v1";
 
 const count = (page: Page) => page.getByTestId("results-count");
 const savedLink = (page: Page) => page.getByRole("link", { name: /^Saved/ });
-const bar = (page: Page) => page.getByRole("group", { name: "Filters" });
-const pill = (page: Page, name: string | RegExp) => bar(page).getByRole("button", { name });
-const option = (page: Page, name: string) => bar(page).getByRole("checkbox", { name: new RegExp(`^${name}`) });
-/** Opens a filter menu, ticks an option and closes the menu again. */
-async function pick(page: Page, menu: string, name: string) {
-  await pill(page, menu).click();
+const panel = (page: Page) => page.getByRole("group", { name: "Filters" });
+const filtersButton = (page: Page) => page.getByRole("button", { name: /^Filters/ });
+const option = (page: Page, name: string) => panel(page).getByRole("button", { name: new RegExp(`^${name}`) });
+/** Opens the filter panel, taps an option and closes it again. */
+async function pick(page: Page, name: string) {
+  await filtersButton(page).click();
   await option(page, name).click();
   await page.keyboard.press("Escape");
-  await expect(option(page, name)).toHaveCount(0);
+  await expect(panel(page)).toHaveCount(0);
+}
+/** The filter panel shows this option as on. */
+async function expectOn(page: Page, name: string, on = true) {
+  await filtersButton(page).click();
+  await expect(option(page, name)).toHaveAttribute("aria-pressed", String(on));
+  await page.keyboard.press("Escape");
 }
 const row = (page: Page, title: string) => page.getByRole("button", { name: new RegExp(`^${title}`) }); // not the row's "Save …" star
 const pane = (page: Page) => page.getByRole("region", { name: "Job details" });
@@ -48,16 +54,15 @@ test("the global board lists global companies' jobs at their real places; the co
   await expect(page).toHaveTitle("Student tech jobs at global companies · internstack");
   await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
   await expect(page.getByRole("list").getByText("Zurich, Switzerland · Shanghai, China")).toBeVisible();
-  const companies = page.getByRole("group", { name: "Company" }).getByRole("button");
-  await pill(page, "Company").click();
-  await expect(companies.filter({ hasNotText: "Show" })).toHaveText(["All companies", "NVIDIA2", "SAP1"]); // largest first, with counts
-  await page.getByRole("searchbox", { name: "Find a company" }).fill("nvi");
-  await companies.filter({ hasText: "NVIDIA" }).click();
+  const companies = page.getByRole("combobox", { name: "Company" });
+  await filtersButton(page).click();
+  await expect(companies.getByRole("option")).toHaveText(["All companies", "NVIDIA (2)", "SAP (1)"]); // largest first
+  await companies.selectOption("NVIDIA");
   await expect(count(page)).toHaveText(new RegExp(`^2 of ${GLOBAL.length} jobs`));
   await expect(page).toHaveURL(/\/global\/\?company=NVIDIA/);
 
-  await pill(page, "NVIDIA").click();
-  await companies.filter({ hasText: "All companies" }).click();
+  await companies.selectOption("All companies"); // the panel stays open
+  await page.keyboard.press("Escape");
   await expect(count(page)).toHaveText(new RegExp(`^${GLOBAL.length} jobs`));
   await expect(page).not.toHaveURL(/company=/);
 
@@ -66,34 +71,30 @@ test("the global board lists global companies' jobs at their real places; the co
   await expect(page.getByRole("link", { name: "Apply at SAP" })).toBeVisible();
 });
 
-test("interests come first, are remembered for the next visit and never change a shared link", async ({ page }) => {
+test("interests are remembered for the next visit and never change a shared link", async ({ page }) => {
   const software = onBoard("dresden").filter((j) => j.fields.includes("software")).length;
   await openBoard(page);
-  await expect(bar(page).getByRole("button").first()).toHaveText("Interest");
-  await pill(page, "Interest").click();
-  await expect(page.getByText("Your interests are remembered on this device.")).toBeVisible();
-  await option(page, "Software").click();
+  await pick(page, "Software");
   await expect(count(page)).toHaveText(new RegExp(`^${software} of ${TOTAL} jobs`));
 
   await openBoard(page, "/"); // the next visit, on the plain address
-  await expect(pill(page, "Software")).toBeVisible();
   await expect(count(page)).toHaveText(new RegExp(`^${software} of ${TOTAL} jobs`));
+  await expectOn(page, "Software");
 
   await openBoard(page, "/?type=thesis"); // someone else's link: shown as sent
-  await expect(pill(page, "Interest")).toBeVisible();
+  await expectOn(page, "Software", false);
 
   await openBoard(page, "/");
-  await pill(page, "Software").click();
-  await option(page, "Software").click();
+  await pick(page, "Software");
   await openBoard(page, "/");
   await expect(count(page)).toHaveText(new RegExp(`^${TOTAL} jobs`));
 });
 
-test("the company menu follows the chosen interest", async ({ page }) => {
+test("the company list follows the chosen interest", async ({ page }) => {
   await openBoard(page, "/global/");
-  await pick(page, "Interest", "AI");
-  await pill(page, "Company").click();
-  await expect(page.getByRole("group", { name: "Company" }).getByRole("button").filter({ hasNotText: "Show" })).toHaveText(["All companies", "NVIDIA1"]);
+  await filtersButton(page).click();
+  await option(page, "AI").click();
+  await expect(page.getByRole("combobox", { name: "Company" }).getByRole("option")).toHaveText(["All companies", "NVIDIA (1)"]);
 });
 
 test("a long board shows 25 jobs at a time, keeps its length and closes the job on another board", async ({ page }) => {
@@ -165,13 +166,13 @@ test("search narrows the list, syncs ?q= and clearing returns focus to the field
 
 test("type filter narrows, syncs the URL and survives a reload", async ({ page }) => {
   await openBoard(page);
-  await pick(page, "Type", "Internship");
+  await pick(page, "Internship");
   await expect(count(page)).toHaveText(new RegExp(`^2 of ${TOTAL} jobs`));
   await expect(page).toHaveURL(/[?&]type=internship/);
 
   await page.reload();
   await expect(count(page)).toHaveText(new RegExp(`^2 of ${TOTAL} jobs`));
-  await expect(pill(page, "Internship")).toBeVisible();
+  await expectOn(page, "Internship");
 });
 
 test("hours and pay show in the row and as facts when the posting states them", async ({ page }) => {
@@ -205,22 +206,20 @@ test("on a phone the terms follow the type on its line", async ({ page }) => {
 
 test("'Up to 20 h/week' keeps jobs stating at most 20 hours, syncs ?hours=20 and survives a reload", async ({ page }) => {
   await openBoard(page);
-  await pill(page, "More").click();
-  await expect(option(page, "Up to 20 h/week").locator("..")).toContainText("1"); // the other 20 h job is on the remote board
-  await expect(page.getByText("Hours and German level only find jobs that state them.")).toBeVisible();
-  await option(page, "Up to 20 h/week").click();
+  await pick(page, "Up to 20 h/week");
   await expect(count(page)).toHaveText(new RegExp(`^1 of ${TOTAL} jobs`));
   await expect(page.locator('li[id^="row-"]')).toHaveCount(1);
   await expect(page.locator("#row-e2e-ml-werkstudent")).toBeVisible();
   await expect(page).toHaveURL(/[?&]hours=20/);
-  await expect(page.getByRole("button", { name: "Clear 1 filter" })).toBeVisible();
+  await expect(filtersButton(page)).toHaveText("Filters · 1");
 
   await page.reload();
   await expect(count(page)).toHaveText(new RegExp(`^1 of ${TOTAL} jobs`));
-  await expect(pill(page, "Up to 20 h/week")).toBeVisible(); // the closed menu names its filter
+  await expectOn(page, "Up to 20 h/week");
 
-  await pick(page, "Type", "Werkstudent");
-  await page.getByRole("button", { name: "Clear 2 filters" }).click();
+  await pick(page, "Werkstudent");
+  await expect(filtersButton(page)).toHaveText("Filters · 2");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(count(page)).toHaveText(new RegExp(`^${TOTAL} jobs`));
   await expect(page).not.toHaveURL(/hours=/);
 });
@@ -234,14 +233,14 @@ test("'Up to 20 h/week' is hidden while no job states its hours", async ({ page 
     await route.fulfill({ response: res, json: data });
   });
   await openBoard(page);
-  await pill(page, "More").click();
+  await filtersButton(page).click();
   await expect(option(page, "English-friendly")).toBeVisible();
   await expect(option(page, "Up to 20 h/week")).toHaveCount(0);
 });
 
 test("back and forward restore filters", async ({ page }) => {
   await openBoard(page);
-  await pick(page, "Type", "Thesis");
+  await pick(page, "Thesis");
   await expect(page).toHaveURL(/[?&]type=thesis/);
 
   await savedLink(page).click();
@@ -388,7 +387,7 @@ test("a failed copy says so briefly and gives the full hint to screen readers", 
 
 test("a first visit shows this week's new jobs", async ({ page }) => {
   await openBoard(page);
-  await pill(page, "1 new this week").click();
+  await page.getByRole("button", { name: "1 new this week" }).click();
   await expect(page).toHaveURL(/[?&]new=1/);
   await expect(count(page)).toHaveText(new RegExp(`^1 of ${TOTAL} jobs`));
 });
@@ -409,13 +408,13 @@ test("a returning visit shows what's new since then and filters to it", async ({
     ["dsj:lastVisit", record],
   );
   await openBoard(page);
-  const since = pill(page, /^1 new since \w+day$/);
-  await expect(pill(page, /new this week/)).toHaveCount(0); // it would compete with "since"
+  const since = page.getByRole("button", { name: /^1 new since \w+day$/ });
+  await expect(page.getByRole("button", { name: /new this week/ })).toHaveCount(0); // it would compete with "since"
   await since.click();
   await expect(page).toHaveURL(/[?&]since=\d{4}-\d{2}-\d{2}/);
   await expect(count(page)).toHaveText(new RegExp(`^1 of ${TOTAL} jobs`));
   await expect(since).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Clear 1 filter" })).toBeVisible();
+  await expect(filtersButton(page)).toHaveText("Filters · 1");
 
   // A reload within 30 minutes is the same visit: the record isn't rolled again.
   await page.reload();
@@ -433,7 +432,7 @@ test("when every job is new since the last visit, the board falls back to the 7-
   await expect(count(page)).toHaveText(new RegExp(`^${TOTAL} jobs`));
   // No "since" view that would highlight everything; the normal 7-day switch instead,
   // which in this fixture has exactly one job first seen today.
-  await expect(pill(page, "1 new this week")).toBeVisible();
+  await expect(page.getByRole("button", { name: "1 new this week" })).toBeVisible();
   await expect(page.locator('li[id^="row-"]').filter({ hasText: "New · " })).toHaveCount(1);
 });
 
@@ -470,15 +469,42 @@ test("on a phone the first job is visible without scrolling", async ({ page }) =
   expect(box && box.y + 60).toBeLessThanOrEqual(700); // room for the browser's own toolbars
 });
 
-test("on a phone a filter menu opens as a sheet whose button shows the result", async ({ page }) => {
+test("on a phone the filters open as a sheet whose button shows the result", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openBoard(page);
-  await pill(page, "Type").click();
+  await filtersButton(page).click();
   await option(page, "Internship").click();
   await page.getByRole("button", { name: "Show 2 jobs" }).click();
-  await expect(option(page, "Internship")).toHaveCount(0);
-  await expect(pill(page, "Internship")).toBeFocused();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(filtersButton(page)).toBeFocused();
   await expect(count(page)).toHaveText(new RegExp(`^2 of ${TOTAL} jobs`));
+});
+
+test("Find my matches puts jobs that ask for my skills first, says why and remembers it", async ({ page }) => {
+  await openBoard(page, "/all/");
+  await page.getByRole("button", { name: "Find my matches" }).click();
+  const card = page.getByTestId("welcome");
+  await card.getByRole("button", { name: "Anything" }).click();
+  await card.getByRole("button", { name: "Any field" }).click();
+  await card.getByRole("button", { name: "Python" }).click();
+  await card.getByRole("button", { name: "SQL" }).click();
+  await card.getByRole("button", { name: "Next" }).click();
+  await card.getByRole("button", { name: /^All locations/ }).click();
+  await card.getByRole("button", { name: "Done, show my jobs" }).click();
+  const check = async () => {
+    const items = page.locator("ol > li");
+    await expect(items.nth(0)).toHaveText("Best matches for you");
+    await expect(items.nth(1)).toHaveAttribute("id", "row-e2e-remote-backend"); // two skills beat one
+    await expect(items.nth(1)).toContainText("✓ Python, SQL");
+    await expect(items.nth(2)).toHaveAttribute("id", "row-e2e-ml-werkstudent");
+    await expect(items.nth(3)).toHaveText("More jobs");
+    await expect(page.getByTestId("my-matches")).toHaveText("For you: Python, SQL");
+  };
+  await check();
+  await page.reload();
+  await check();
+  await page.getByRole("combobox", { name: "Sort jobs" }).selectOption("newest");
+  await expect(page.getByText("Best matches for you")).toHaveCount(0);
 });
 
 test("track an application on a saved job, keep it after a reload and filter by it", async ({ page }) => {
@@ -507,6 +533,7 @@ test("a job-board posting says where Apply leads", async ({ page }) => {
 
 test("save a search, see it on the Saved page and open it again", async ({ page }) => {
   await openBoard(page, "/?type=thesis");
+  await filtersButton(page).click();
   await page.getByRole("button", { name: "Save search" }).click();
   await expect(page.getByRole("button", { name: "Saved ✓" })).toBeDisabled();
 
@@ -516,7 +543,7 @@ test("save a search, see it on the Saved page and open it again", async ({ page 
   await expect(page.getByTestId("search-new")).toHaveText(/\d+ jobs?/); // nothing new since saving
   await link.click();
   await expect(page).toHaveURL(/[?&]type=thesis/);
-  await expect(pill(page, "Thesis")).toBeVisible();
+  await expectOn(page, "Thesis");
 });
 
 test("a deadline can be added to the calendar", async ({ page }) => {
@@ -674,7 +701,7 @@ test("a short board points to other boards with the same filters", async ({ page
 
 test("an empty result names the filter to drop", async ({ page }) => {
   await openBoard(page);
-  await pick(page, "Type", "Thesis");
+  await pick(page, "Thesis");
   await page.getByRole("searchbox", { name: "Search jobs" }).fill("Frontend");
   await expect(count(page)).toHaveText(new RegExp(`^0 of ${TOTAL} jobs`));
   const drop = page.getByTestId("more-jobs").getByRole("button", { name: /^Remove / });
@@ -684,7 +711,7 @@ test("an empty result names the filter to drop", async ({ page }) => {
   await expect(count(page)).toBeFocused(); // the clicked suggestion is gone
 });
 
-test("a first visit offers a 3-step setup that sets the filters and never comes back", async ({ page }) => {
+test("a first visit offers a short setup that sets the filters and never comes back", async ({ page }) => {
   await page.addInitScript(() => {
     sessionStorage.setItem("e2e:welcome", "1");
     if (!sessionStorage.getItem("e2e:cleared")) {
@@ -699,6 +726,7 @@ test("a first visit offers a 3-step setup that sets the filters and never comes 
   await expect(card).toContainText("Your field?");
   await expect(card.getByRole("heading", { level: 2 })).toBeFocused();
   await card.getByRole("button", { name: "Any field" }).click();
+  await card.getByRole("button", { name: "None of these" }).click();
   await card.getByRole("button", { name: /^Dresden/ }).click();
   await expect(card).toContainText("Hear about new jobs like these?");
   await expect(page).toHaveURL(/[?&]type=werkstudent/);

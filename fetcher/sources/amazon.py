@@ -6,7 +6,7 @@ import re
 import time
 from datetime import datetime
 
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_json
 from fetcher.regions import ASIA, EUROPE, board_cities, places
 
@@ -42,7 +42,7 @@ def _job(j: dict, **where) -> Job:
         url=f"{SITE}{j['job_path']}",
         posted_at=us_date(j.get("posted_date")),
         tags=j.get("job_category") or "",
-        description=clean_text(f"{j.get('description') or ''} {j.get('basic_qualifications') or ''}")[:4000],
+        description=clean_text(f"{j.get('description') or ''} {j.get('basic_qualifications') or ''}")[:MAX_DESCRIPTION],
         **where,
     )
 

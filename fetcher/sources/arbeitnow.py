@@ -8,7 +8,7 @@ import re
 import time
 
 from fetcher.net import clean_text, get_json, status_code, to_day
-from fetcher.models import CITIES, Job
+from fetcher.models import CITIES, MAX_DESCRIPTION, Job
 
 NAME = "Arbeitnow"
 # Only the newest MAX_PAGES pages are read, so older postings drop out while still open.
@@ -39,7 +39,7 @@ def parse(data: dict) -> list[Job]:
             city=city,
             posted_at=to_day(j.get("created_at")),
             tags=" ".join(j.get("tags") or []),
-            description=clean_text(j.get("description"))[:4000],
+            description=clean_text(j.get("description"))[:MAX_DESCRIPTION],
         ))
     return jobs
 

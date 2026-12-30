@@ -14,7 +14,7 @@ import re
 import time
 
 from fetcher.classify import classify, is_student_title
-from fetcher.models import CITIES, Job
+from fetcher.models import CITIES, MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_text, to_day
 
 NAME = "PwC"
@@ -67,7 +67,7 @@ def to_job(p: dict) -> Job | None:
 
 def parse_detail(text: str) -> str:
     job = ((_ddo(text).get("jobDetail") or {}).get("data") or {}).get("job") or {}
-    return clean_text(job.get("description"))[:4000]
+    return clean_text(job.get("description"))[:MAX_DESCRIPTION]
 
 
 def _read_all(jobs: dict[str, Job], seen: set[str]) -> int:

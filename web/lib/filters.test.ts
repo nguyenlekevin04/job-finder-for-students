@@ -66,7 +66,7 @@ describe("URL <-> filters", () => {
     const parsed = filtersFromParams(new URLSearchParams("type=hiwi,thesis&field=cooking&sort=random&job="));
     expect(parsed.types).toEqual(["thesis"]);
     expect(parsed.fields).toEqual([]);
-    expect(parsed.sort).toBe("newest");
+    expect(parsed.sort).toBe("match");
     expect(parsed.job).toBeNull();
   });
 

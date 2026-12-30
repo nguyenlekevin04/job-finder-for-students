@@ -16,7 +16,7 @@ import time
 
 import requests
 
-from fetcher.models import Job
+from fetcher.models import MAX_DESCRIPTION, Job
 from fetcher.net import clean_text, get_json, to_day
 
 NAME = "Greenhouse"
@@ -53,7 +53,7 @@ def parse(data: dict, token: str, company: str) -> list[Job]:
             city="berlin",
             posted_at=to_day(p.get("first_published") or p.get("updated_at")),
             tags=departments,  # e.g. "Engineering", "Data" (short and reliable, like a category)
-            description=clean_text(html.unescape(p.get("content") or ""))[:4000],
+            description=clean_text(html.unescape(p.get("content") or ""))[:MAX_DESCRIPTION],
         ))
     return jobs
 

@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
-import type { Filters } from "@/lib/filters";
+import { applyFilters, type Filters } from "@/lib/filters";
+import { topSkills } from "@/lib/match";
 import { setPref } from "@/lib/prefs";
-import { ALL_FIELDS, ALL_TYPES, BOARD_LABELS, BOARDS, FIELD_LABELS, TYPE_LABELS, type Board } from "@/lib/types";
+import { ALL_FIELDS, ALL_TYPES, BOARD_LABELS, BOARDS, FIELD_LABELS, TYPE_LABELS, type Board, type Job } from "@/lib/types";
 import { AlertButton } from "./AlertButton";
 
 /** Set once the setup was finished or skipped; it never comes back. */
@@ -16,7 +17,9 @@ interface Props {
   filters: Filters;
   home: Board; // the board this page shows; picking another one loads its page
   startAtAlert?: boolean; // resumed after the city answer changed page
-  counts: Record<string, number>; // jobs per board
+  allJobs: Job[]; // every board, for the skills to offer and the jobs per place
+  skills: string[];
+  onSkills: (skills: string[]) => void;
   onChange: (patch: Partial<Filters>) => void;
   onClose: () => void;
 }
@@ -24,9 +27,14 @@ interface Props {
 const chip =
   "focus-ring hit rounded-full border-[1.5px] border-rule px-3.5 py-1.5 text-[14px] font-semibold hover:border-ink";
 
-/** "Set up your board in 3 taps": looking for, field, city, then the alert offer. Not a modal: skip any time. */
-export function Welcome({ filters, home, startAtAlert, counts, onChange, onClose }: Props) {
-  const [step, setStep] = useState(startAtAlert ? 3 : 0);
+/** "Find my matches": looking for, field, skills, place, then the alert offer. Not a modal: skip any time. */
+export function Welcome({ filters, home, startAtAlert, allJobs, skills, onSkills, onChange, onClose }: Props) {
+  // The answers so far narrow what the next questions offer.
+  const inPlace = (b: Board) => applyFilters(allJobs, { ...filters, city: b, q: "", company: null, since: null, fresh: false }, null);
+  // Stored skills that aren't among the usual ones keep their chip; fixed on opening, so chips don't move while tapping.
+  const [known] = useState(skills);
+  const offered = [...new Set([...topSkills(inPlace("all")), ...known])];
+  const [step, setStep] = useState(startAtAlert ? -1 : 0); // -1 = the last one
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -75,8 +83,36 @@ export function Welcome({ filters, home, startAtAlert, counts, onChange, onClose
         </>
       ),
     },
+    ...(offered.length
+      ? [
+          {
+            title: "What can you already do?",
+            body: (
+              <>
+                {offered.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    aria-pressed={skills.includes(s)}
+                    className={skills.includes(s) ? `${chip} border-ink bg-btn text-btn-ink` : chip}
+                    onClick={() => onSkills(skills.includes(s) ? skills.filter((x) => x !== s) : [...skills, s])}
+                  >
+                    {s}
+                  </button>
+                ))}
+                <div className="mt-2 flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+                  <button type="button" className="focus-ring min-h-10 rounded-[10px] bg-btn px-5 text-[15px] font-semibold text-btn-ink" onClick={() => answer({})}>
+                    {skills.length ? "Next" : "None of these"}
+                  </button>
+                  <span className="text-[13px] text-muted">Jobs that ask for these come first. Your skills stay on this device.</span>
+                </div>
+              </>
+            ),
+          },
+        ]
+      : []),
     {
-      title: "Which city?",
+      title: "Where?",
       body: (
         <>
           {BOARDS.map((b: Board) => (
@@ -90,7 +126,7 @@ export function Welcome({ filters, home, startAtAlert, counts, onChange, onClose
                 answer({ city: b });
               }}
             >
-              {BOARD_LABELS[b]} <span className="font-normal text-muted tabular-nums">{counts[b] ?? 0}</span>
+              {BOARD_LABELS[b]} <span className="font-normal text-muted tabular-nums">{inPlace(b).length}</span>
             </button>
           ))}
         </>
@@ -111,16 +147,18 @@ export function Welcome({ filters, home, startAtAlert, counts, onChange, onClose
       ),
     },
   ];
-  const current = steps[step];
+  const last = steps.length - 1;
+  const at = step < 0 ? last : Math.min(step, last);
+  const current = steps[at];
 
   return (
-    <section aria-label="Set up your board" className="mb-6 rounded-[14px] border-[1.5px] border-ink px-5 py-4" data-testid="welcome">
+    <section aria-label="Find my matches" className="mb-6 rounded-[14px] border-[1.5px] border-ink px-5 py-4" data-testid="welcome">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-[13px] text-muted tabular-nums">
-          Set up your board · {Math.min(step + 1, 3)} of 3
+          Find my matches · {Math.min(at + 1, last)} of {last}
         </p>
         <button type="button" onClick={() => close("skip")} className="focus-ring hit link-u rounded text-[13px] text-muted hover:text-ink">
-          {step === steps.length - 1 ? "Close" : "Skip"}
+          {at === last ? "Close" : "Skip"}
         </button>
       </div>
       <h2 ref={headingRef} tabIndex={-1} className="focus-ring mt-1 rounded-sm text-xl font-semibold tracking-[-0.03em]">

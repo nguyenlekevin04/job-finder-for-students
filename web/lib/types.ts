@@ -29,6 +29,7 @@ export interface Job {
   payAmount?: number | null; // EUR, as stated
   payUnit?: "hour" | "month" | null;
   germanLevel?: GermanLevel | null; // as the posting states it; null = not stated
+  skills?: string[]; // named in the full posting (fetcher/terms.py SKILLS); missing in data saved before skills
   city?: Place | ""; // "" for remote-only postings; missing in data saved before cities = Dresden
   cities?: Place[]; // every board the job is on (cities and "global"); empty/missing = just `city`
 }

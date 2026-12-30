@@ -36,7 +36,11 @@
       "hoursMin": 15,
       "hoursMax": 20,
       "payAmount": 15,
-      "payUnit": "hour"
+      "payUnit": "hour",
+      "skills": [
+        "Python",
+        "PyTorch"
+      ]
     },
     {
       "id": "e2e-data-internship",
@@ -121,7 +125,11 @@
       ],
       "snippet": "Python and Postgres services for a SaaS product, fully remote in Germany.",
       "hoursMin": null,
-      "hoursMax": 20
+      "hoursMax": 20,
+      "skills": [
+        "Python",
+        "SQL"
+      ]
     },
     {
       "id": "e2e-security-internship",
@@ -174,7 +182,11 @@
         }
       ],
       "snippet": "React and TypeScript for a design tool.",
-      "hoursMin": 25
+      "hoursMin": 25,
+      "skills": [
+        "TypeScript",
+        "React"
+      ]
     },
     {
       "id": "e2e-nvidia-dl",
