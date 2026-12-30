@@ -64,7 +64,7 @@ export function recommend(jobs: Job[], saved: Job[], skills: string[], fields: F
 
 /** Up to three of these jobs like this one, from other employers: the same type, its skills or fields, its boards. */
 export const similar = (job: Job, jobs: Job[]): Job[] =>
-  recommend(jobs.filter((j) => j.company !== job.company && j.types.some((t) => job.types.includes(t))), [job], [], [], () => false, 3);
+  recommend(jobs.filter((j) => j.company !== job.company && j.types.some((t) => job.types.includes(t))), [job], job.skills ?? [], [], () => false, 3);
 
 /** Skills to learn next: what the open jobs that already want one of the student's skills also ask for most. */
 export function nextSkills(jobs: Job[], skills: string[], fields: Field[]): { skills: { name: string; count: number }[]; of: number } {

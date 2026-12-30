@@ -135,10 +135,12 @@ export function jobCities(job: Job): Place[] {
   return job.cities?.length ? job.cities : [(job.city || "dresden") as Place];
 }
 
+const cityNames = Object.values(BOARD_LABELS); // our own cities' feeds say "Dresden", without the country
+
 /** The countries a job names: "Zurich, Switzerland · Singapore · +2 more" → Switzerland, Singapore. City boards are in Germany. */
 export function jobCountries(job: Job): string[] {
   const places = jobCities(job);
-  const named = places.includes("global") ? job.location.split(" · ").filter((p) => !p.startsWith("+")).map((p) => p.split(", ").pop()!) : [];
+  const named = places.includes("global") ? job.location.split(" · ").filter((p) => !p.startsWith("+") && !cityNames.includes(p)).map((p) => p.split(", ").pop()!) : [];
   const german = !job.remote && places.some((p) => p !== "global");
   return [...new Set(german ? ["Germany", ...named] : named)];
 }

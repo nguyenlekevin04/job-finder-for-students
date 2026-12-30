@@ -295,9 +295,7 @@ export function SavedJobs() {
           <ul className="mt-3 flex flex-wrap gap-x-7 gap-y-2 text-[15px]">
             {learn.skills.map((s) => (
               <li key={s.name}>
-                <Link href={`/all/?q=${encodeURIComponent(s.name)}`} className="focus-ring hit link-u rounded font-semibold">
-                  {s.name}
-                </Link>{" "}
+                <b className="font-semibold">{s.name}</b>{" "}
                 <span className="text-muted tabular-nums">in {s.count}</span>
               </li>
             ))}

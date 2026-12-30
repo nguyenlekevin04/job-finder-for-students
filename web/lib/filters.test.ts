@@ -41,6 +41,7 @@ describe("countries", () => {
   it("reads them from the places, never from a shortened rest", () => {
     expect(jobCountries(job({ cities: ["global"], location: "Zurich, Switzerland · Singapore · Basel, Switzerland · +2 more" }))).toEqual(["Switzerland", "Singapore"]);
     expect(jobCountries(job({ cities: ["dresden", "global"], location: "Dresden, Germany · Hanoi, Vietnam" }))).toEqual(["Germany", "Vietnam"]);
+    expect(jobCountries(job({ cities: ["dresden", "global"], location: "Dresden · Singapore" }))).toEqual(["Germany", "Singapore"]);
     expect(jobCountries(job({}))).toEqual(["Germany"]);
     expect(jobCountries(job({ remote: true, location: "Remote" }))).toEqual([]);
   });

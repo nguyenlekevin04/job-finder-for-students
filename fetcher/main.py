@@ -123,10 +123,14 @@ MAX_LOCATION = 200
 
 
 def short_location(text: str) -> str:
-    """At most MAX_LOCATION characters, cut between places ("Germany · Romania · +27 more")."""
+    """At most MAX_LOCATION characters, cut between places ("Germany · Romania · +27 more").
+    Each country's first place comes first: the site's country menu reads them from here."""
     if len(text) <= MAX_LOCATION:
         return text
-    parts, kept = text.split(" · "), []
+    parts, kept, first = text.split(" · "), [], {}
+    for p in parts:
+        first.setdefault(p.split(", ")[-1], p)
+    parts = [*first.values(), *(p for p in parts if p not in first.values())]
     for p in parts:
         if len(" · ".join([*kept, p])) > MAX_LOCATION - 12:
             break

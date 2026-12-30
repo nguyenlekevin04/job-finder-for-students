@@ -518,3 +518,10 @@ def test_replies_are_capped_in_size_and_time(monkeypatch):
         net._read_capped(Res([], {"Content-Length": "999"}), deadline=float("inf"))
     with pytest.raises(net.TooLarge):
         net._read_capped(Res([b"x"]), deadline=0)  # past the deadline
+
+
+def test_a_long_place_list_keeps_every_country_it_can():
+    text = " · ".join([f"City {n}, Poland" for n in range(20)] + ["Singapore", "Hanoi, Vietnam"])
+    short = main.short_location(text)
+    assert short.startswith("City 0, Poland · Singapore · Hanoi, Vietnam · City 1, Poland")
+    assert len(short) <= main.MAX_LOCATION

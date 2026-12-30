@@ -36,6 +36,8 @@ describe("best match", () => {
     const py = job("py", { company: "A", skills: ["Python"] });
     const others = [job("same-employer", { company: "A", skills: ["Python"] }), job("thesis", { types: ["thesis"], skills: ["Python"] }), job("fits", { skills: ["Python"] }), job("no-skill", {})];
     expect(similar(py, [py, ...others]).map((j) => j.id)).toEqual(["fits"]);
+    const many = job("many", { company: "A", skills: ["AWS", "Azure", "C++", "Docker", "Java", "Python"] }); // all of them count
+    expect(similar(many, others).map((j) => j.id)).toEqual(["fits"]);
   });
   it("names the skills to learn next, once enough jobs ask for them", () => {
     const pool = [1, 2, 3].map((n) => job(`${n}`, { skills: n < 3 ? ["Python", "Docker", "Git"] : ["Python", "Docker"] }));
