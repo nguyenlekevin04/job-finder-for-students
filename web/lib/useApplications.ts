@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-// Application status per saved job ("applied on 31 Oct"), kept in this browser only.
+// Application status, next step and notes per saved job, kept in this browser only.
 // Same pattern as useBookmarks: an external store over localStorage, every access in try/catch.
 const KEY = "dsj:applications:v1";
 const EVENT = "dsj:applications";
@@ -17,8 +17,10 @@ export const STATUS_LABELS: Record<AppStatus, string> = {
 };
 
 export interface Application {
-  status: AppStatus;
+  status: AppStatus | null; // null = not applied, but there is a note or a next step
   date: string; // "YYYY-MM-DD", the day the status was set
+  next?: { date: string; text: string };
+  note?: string;
 }
 type Store = Record<string, Application>;
 
@@ -26,16 +28,28 @@ const EMPTY: Store = {};
 let snapshot: Store | null = null;
 let persistent = true; // false once a write failed (private mode, blocked storage)
 
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 function valid(v: unknown): v is Application {
   const a = v as Application;
-  return !!a && STATUSES.includes(a.status) && typeof a.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date);
+  return (
+    !!a &&
+    (a.status === null || STATUSES.includes(a.status)) &&
+    DAY.test(a.date)
+  );
+}
+
+/** A broken next step or note is dropped alone, never the rest of the entry. */
+function clean({ status, date, next, note }: Application): Application {
+  const okNext = !!next && DAY.test(next.date) && typeof next.text === "string";
+  return { status, date, ...(okNext && { next }), ...(typeof note === "string" && { note }) };
 }
 
 function read(): Store {
   if (snapshot) return snapshot;
   try {
     const raw = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
-    snapshot = Object.fromEntries(Object.entries(raw).filter(([, v]) => valid(v))) as Store;
+    snapshot = Object.fromEntries(Object.entries(raw).flatMap(([id, v]) => (valid(v) ? [[id, clean(v)]] : [])));
   } catch {
     snapshot = EMPTY;
   }
@@ -76,13 +90,22 @@ function today(): string {
 export function useApplications() {
   const store = useSyncExternalStore(subscribe, read, () => EMPTY);
 
+  /** Change a job's entry; one without status, next step and note goes away. */
+  const setTrack = useCallback((id: string, patch: Partial<Application>) => {
+    if (persistent) snapshot = null; // another tab may have written while nothing here listened
+    const { [id]: old, ...rest } = read();
+    const entry: Application = { ...(old ?? { status: null, date: today() }), ...patch };
+    write(entry.status || entry.next || entry.note ? { ...rest, [id]: entry } : rest);
+  }, []);
   /** Set a status (dated today) or clear it with null. */
-  const setStatus = useCallback((id: string, status: AppStatus | null) => {
-    const next = { ...read() };
-    if (status) next[id] = { status, date: today() };
-    else delete next[id];
-    write(next);
+  const setStatus = useCallback((id: string, status: AppStatus | null) => setTrack(id, { status, date: today() }), [setTrack]);
+
+  /** Forget entries for good (own jobs that were removed). */
+  const forget = useCallback((ids: string[]) => {
+    if (persistent) snapshot = null;
+    const old = read();
+    if (ids.some((id) => id in old)) write(Object.fromEntries(Object.entries(old).filter(([id]) => !ids.includes(id))));
   }, []);
 
-  return { applications: store, setStatus, persistent };
+  return { applications: store, forget, setStatus, setTrack, persistent };
 }
