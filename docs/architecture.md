@@ -207,4 +207,4 @@ Setup, once, by the owner:
 2. Google Cloud: OAuth client of type "Web application" with the redirect address `https://<project>.supabase.co/auth/v1/callback`, only the default scopes (email, profile); publish the consent screen.
 3. Supabase: enable Google with that client's id and secret (the secret goes nowhere else: not to Vercel, not into the repo). Leave new sign-ups allowed. Set the site URL to `https://internstack.vercel.app` and allow only `https://internstack.vercel.app/account/` as a redirect address.
 4. Check `<project>/auth/v1/settings`: only `google` may be true.
-5. Vercel, **Production only**: `NEXT_PUBLIC_AUTH_URL` = the Supabase address, then redeploy. Sign in once, save a job, delete the account.
+5. Vercel, **Production only**: `NEXT_PUBLIC_AUTH_URL` = the Supabase address, then ship any change under `web/` (Vercel's `ignoreCommand` cancels a redeploy of the same commit). Sign in once, save a job, delete the account.
