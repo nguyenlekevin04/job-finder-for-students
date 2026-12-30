@@ -9,9 +9,11 @@ import { isGermanPosting, translateUrl } from "@/lib/share";
 import { matched } from "@/lib/match";
 import { ageLabel, applyLabel, daysUntil, formatDate, isNew, jobTerms } from "@/lib/format";
 import { BOARD_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job } from "@/lib/types";
-import { STATUS_LABELS, STATUSES, type AppStatus, type Application } from "@/lib/useApplications";
+import { isOwn } from "@/lib/tracker";
+import { STATUS_LABELS, useApplications, type Application } from "@/lib/useApplications";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArrowUpRightIcon, StarIcon } from "./Icons";
+import { Tracker } from "./Tracker";
 
 interface DetailProps {
   job: Job;
@@ -19,7 +21,6 @@ interface DetailProps {
   onToggleSave: (job: Job) => void;
   closed?: boolean; // on the Saved page: no longer on the board, so no longer open
   application?: Application | null; // application status, for saved jobs
-  onStatus?: (id: string, status: AppStatus | null) => void; // set where the status can be changed
   onCompany?: (company: string) => void; // "All jobs at …", on the board only
   onHide?: (id: string) => void; // "Not for me", on the board only
   skills?: string[]; // the student's own, to point out the ones this job asks for
@@ -62,7 +63,7 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
   const hits = matched(job, skills);
   const fresh = showNew && !closed && (newSince ? job.firstSeen > newSince : isNew(job.firstSeen));
   const panelId = `job-${job.id}`;
-  const typeLabel = closed ? "Closed" : job.types.map((t) => TYPE_LABELS[t]).join(" / ");
+  const typeLabel = closed ? "Closed" : isOwn(job) ? "Added by you" : job.types.map((t) => TYPE_LABELS[t]).join(" / ");
   const terms = jobTerms(job);
 
   return (
@@ -84,7 +85,8 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
             {job.title}
           </span>
           <span className="mt-1 block text-sm text-muted">
-            <b className="font-semibold text-ink">{job.company}</b> · {jobPlace(job)}
+            <b className="font-semibold text-ink">{job.company}</b>
+            {jobPlace(job) && ` · ${jobPlace(job)}`}
           </span>
           <span className="mt-1 block text-[13px] text-muted tabular-nums">
             {fresh && <b className="font-semibold text-orange-text">New · </b>}
@@ -92,7 +94,7 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
             {terms.line && ` · ${terms.line}`} · {ageLabel(job)}
           </span>
           {hits.length > 0 && <span className="mt-1 block text-[13px] font-semibold text-sage-ink">✓ {hits.join(", ")}</span>}
-          {application && (
+          {application?.status && (
             <span className="mt-1 block text-[13px] font-semibold text-ink" data-testid="app-status">
               {STATUS_LABELS[application.status]} · {formatDate(application.date)}
             </span>
@@ -128,76 +130,81 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
 }
 
 /** Everything about one job: under its row on phones and the Saved page, beside the list on wide screens. */
-export function JobDetail({ job, closed, saved, onToggleSave, application, onStatus, onCompany, onHide, hidden, skills = [] }: DetailProps) {
+export function JobDetail({ job, closed, saved, onToggleSave, application, onCompany, onHide, hidden, skills = [] }: DetailProps) {
   const primary = job.links[0];
   const deadlineDays = job.deadline ? daysUntil(job.deadline) : null;
   const terms = jobTerms(job);
+  const own = isOwn(job);
+  const { setStatus } = useApplications();
+  const [ask, setAsk] = useState(false); // after "Apply": did you?
   return (
     <>
       {closed && (
         <p className="mb-4 border-l-2 border-rule pl-3 text-sm text-muted">This job is no longer available.</p>
       )}
-      <dl className="grid grid-cols-2 gap-x-7 gap-y-3 text-sm sm:flex sm:flex-wrap">
-        {terms.hours && <Fact label="Hours">{terms.hours}</Fact>}
-        {terms.pay && (
-          <Fact label="Pay">
-            {terms.pay}{" "}
-            <Link href="/guide/#pay" className="focus-ring link-u rounded whitespace-nowrap text-muted hover:text-ink">
-              Is this fair?
-            </Link>
+      {!own && (
+        <dl className="grid grid-cols-2 gap-x-7 gap-y-3 text-sm sm:flex sm:flex-wrap">
+          {terms.hours && <Fact label="Hours">{terms.hours}</Fact>}
+          {terms.pay && (
+            <Fact label="Pay">
+              {terms.pay}{" "}
+              <Link href="/guide/#pay" className="focus-ring link-u rounded whitespace-nowrap text-muted hover:text-ink">
+                Is this fair?
+              </Link>
+            </Fact>
+          )}
+          <Fact label="Field">{job.fields.map((f) => FIELD_LABELS[f]).join(", ")}</Fact>
+          {!!job.skills?.length && (
+            <Fact label="Skills">
+              {job.skills.map((s, n) => (
+                <span key={s} className={skills.includes(s) ? "font-semibold" : ""}>
+                  {n > 0 && ", "}
+                  {skills.includes(s) && "✓ "}
+                  {s}
+                </span>
+              ))}
+            </Fact>
+          )}
+          <Fact label="Language">
+            {job.germanLevel ? GERMAN_LABELS[job.germanLevel] : job.englishFriendly ? "English OK" : "Posting in German"}
+            {!closed && isGermanPosting(job) && (
+              <>
+                {" "}
+                <a
+                  href={translateUrl(primary.url)}
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => track("translate")}
+                  title="Opens the original posting in Google Translate (machine translation)"
+                  className="focus-ring link-u rounded whitespace-nowrap text-muted hover:text-ink"
+                >
+                  Read in English
+                </a>
+              </>
+            )}
           </Fact>
-        )}
-        <Fact label="Field">{job.fields.map((f) => FIELD_LABELS[f]).join(", ")}</Fact>
-        {!!job.skills?.length && (
-          <Fact label="Skills">
-            {job.skills.map((s, n) => (
-              <span key={s} className={skills.includes(s) ? "font-semibold" : ""}>
-                {n > 0 && ", "}
-                {skills.includes(s) && "✓ "}
-                {s}
+          <Fact label={job.postedAt ? "Posted" : "Found"}>{formatDate(jobDate(job))}</Fact>
+          {/* A closed job's deadline means nothing any more. */}
+          {!closed && deadlineDays !== null && deadlineDays >= 0 && (
+            <Fact label="Apply by">
+              <span className={deadlineDays <= 7 ? "font-semibold text-orange-text" : ""}>{formatDate(job.deadline!)}</span>{" "}
+              <button type="button" onClick={() => downloadDeadline(job)} className="focus-ring link-u rounded text-muted hover:text-ink">
+                Add to calendar
+              </button>
+            </Fact>
+          )}
+          <Fact label="Found on">
+            {job.links.map((l, i) => (
+              <span key={l.url}>
+                <a href={l.url} target="_blank" rel="noreferrer" className="hover:underline">
+                  {l.source}
+                </a>
+                {i < job.links.length - 1 && ", "}
               </span>
             ))}
           </Fact>
-        )}
-        <Fact label="Language">
-          {job.germanLevel ? GERMAN_LABELS[job.germanLevel] : job.englishFriendly ? "English OK" : "Posting in German"}
-          {!closed && isGermanPosting(job) && (
-            <>
-              {" "}
-              <a
-                href={translateUrl(primary.url)}
-                target="_blank"
-                rel="noreferrer"
-                onClick={() => track("translate")}
-                title="Opens the original posting in Google Translate (machine translation)"
-                className="focus-ring link-u rounded whitespace-nowrap text-muted hover:text-ink"
-              >
-                Read in English
-              </a>
-            </>
-          )}
-        </Fact>
-        <Fact label={job.postedAt ? "Posted" : "Found"}>{formatDate(jobDate(job))}</Fact>
-        {/* A closed job's deadline means nothing any more. */}
-        {!closed && deadlineDays !== null && deadlineDays >= 0 && (
-          <Fact label="Apply by">
-            <span className={deadlineDays <= 7 ? "font-semibold text-orange-text" : ""}>{formatDate(job.deadline!)}</span>{" "}
-            <button type="button" onClick={() => downloadDeadline(job)} className="focus-ring link-u rounded text-muted hover:text-ink">
-              Add to calendar
-            </button>
-          </Fact>
-        )}
-        <Fact label="Found on">
-          {job.links.map((l, i) => (
-            <span key={l.url}>
-              <a href={l.url} target="_blank" rel="noreferrer" className="hover:underline">
-                {l.source}
-              </a>
-              {i < job.links.length - 1 && ", "}
-            </span>
-          ))}
-        </Fact>
-      </dl>
+        </dl>
+      )}
       {job.snippet && <p className="mt-4 max-w-[62ch] text-[15px] leading-relaxed">{job.snippet}</p>}
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
         {closed ? (
@@ -220,7 +227,11 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onSta
               href={primary.url}
               target="_blank"
               rel="noreferrer"
-              onClick={() => track("apply", { source: primary.source })}
+              onClick={() => {
+                // An own job's site is the student's business, so only "own" is counted.
+                track("apply", { source: own ? "own" : primary.source });
+                if (!application?.status) setAsk(true);
+              }}
               className="focus-ring inline-flex items-center gap-2 rounded-[10px] bg-btn px-4 py-2.5 text-[15px] font-semibold tracking-[-0.02em] text-btn-ink transition hover:opacity-90"
             >
               {applyLabel(primary, job.company)} <ArrowUpRightIcon width={15} height={15} />
@@ -228,7 +239,7 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onSta
             <button type="button" onClick={() => onToggleSave(job)} aria-pressed={saved} className="focus-ring hit link-u rounded">
               {saved ? "Remove from saved" : "Save for later"}
             </button>
-            <ShareButton job={job} />
+            {!own && <ShareButton job={job} />}
             {onCompany && (
               <button type="button" onClick={() => onCompany(job.company)} className="focus-ring hit link-u rounded">
                 All jobs at {job.company}
@@ -239,36 +250,40 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onSta
                 {hidden ? "Show again" : "Not for me"}
               </button>
             )}
-            <a
-              href={feedbackHref(
-                `Problem with a job: ${job.title} (${job.id})`,
-                "What's wrong (not a student job, closed, wrong details)?\n\n",
-              )}
-              onClick={() => track("report_job")}
-              className="focus-ring hit link-u rounded text-muted hover:text-ink"
-            >
-              Report a problem
-            </a>
+            {!own && (
+              <a
+                href={feedbackHref(
+                  `Problem with a job: ${job.title} (${job.id})`,
+                  "What's wrong (not a student job, closed, wrong details)?\n\n",
+                )}
+                onClick={() => track("report_job")}
+                className="focus-ring hit link-u rounded text-muted hover:text-ink"
+              >
+                Report a problem
+              </a>
+            )}
           </>
         )}
-        {saved && onStatus && (
-          <label className="inline-flex items-center gap-2 text-[15px]">
-            <span className="text-muted">Status</span>
-            <select
-              value={application?.status ?? ""}
-              onChange={(e) => onStatus(job.id, (e.target.value || null) as AppStatus | null)}
-              className="focus-ring min-h-10 cursor-pointer rounded border border-line bg-transparent px-2 font-semibold"
-            >
-              <option value="">Not applied</option>
-              {STATUSES.map((st) => (
-                <option key={st} value={st}>
-                  {STATUS_LABELS[st]}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
       </div>
+      {ask && !application?.status && (
+        <p role="status" className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[15px]">
+          Did you apply?
+          <button
+            type="button"
+            onClick={() => {
+              if (!saved) onToggleSave(job);
+              setStatus(job.id, "applied");
+            }}
+            className="focus-ring min-h-10 rounded-[10px] border-[1.5px] border-ink px-4 font-semibold hover:bg-ink/5"
+          >
+            Yes, track it
+          </button>
+          <button type="button" onClick={() => setAsk(false)} className="focus-ring hit link-u rounded text-muted hover:text-ink">
+            Not yet
+          </button>
+        </p>
+      )}
+      {saved && <Tracker id={job.id} />}
     </>
   );
 }

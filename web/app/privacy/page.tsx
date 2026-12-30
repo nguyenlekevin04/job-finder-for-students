@@ -70,7 +70,7 @@ const SECTIONS: [string, React.ReactNode][] = [
           <code className={code}>dsj:bookmarks:v1</code>: the jobs you saved for later.
         </li>
         <li>
-          <code className={code}>dsj:applications:v1</code>: the application status you set on saved jobs (applied,
+          <code className={code}>dsj:applications:v1</code>: the application status, next steps and notes you keep on saved jobs (applied,
           interview, offer, rejected) and the day you set it.
         </li>
         <li>

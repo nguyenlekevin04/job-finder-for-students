@@ -69,7 +69,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     ({ undo: undoRef, company: companyRef, count: countRef, pane: paneRef })[focusNext.current].current?.focus();
     focusNext.current = null;
   });
-  const { applications, setStatus } = useApplications();
+  const { applications } = useApplications();
   const savedSearches = useSavedSearches();
   const router = useRouter();
   const pathname = usePathname();
@@ -273,7 +273,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const showSince = !(filters.fresh && !filters.since) && newMode === "since" && !!sinceDay && (sinceCount < jobs.length || !!filters.since);
   const showWeek = !showSince && ((newMode === "week" && newCount > 0 && newCount < jobs.length) || filters.fresh);
   const newOn = showSince ? !!filters.since : filters.fresh;
-  const actions = { skills, onToggleSave: toggleSave, onStatus: setStatus, onHide: hideJob };
+  const actions = { skills, onToggleSave: toggleSave, onHide: hideJob };
   // Always mounted, so screen readers announce the text when it appears.
   const undo = (
     <div role="status">
@@ -559,6 +559,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                           <b className="font-semibold text-ink">{selected.company}</b> · {jobPlace(selected)}
                         </p>
                         <JobDetail
+                          key={selected.id} // its own notes and "Did you apply?"
                           job={selected}
                           saved={isSaved(selected.id)}
                           application={applications[selected.id]}

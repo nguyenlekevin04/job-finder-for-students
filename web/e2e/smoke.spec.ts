@@ -796,3 +796,54 @@ test("the guide explains pay, and stated pay links to it", async ({ page }) => {
   await expect(pay).toContainText("€14.60");
   await expect(pay.locator('a[href^="https://www.gesetze-im-internet.de/"]')).toHaveCount(2);
 });
+
+test("the tracker keeps status, next step and notes, and lists what to do", async ({ page }) => {
+  const id = "e2e-ml-werkstudent";
+  await openBoard(page, `/?job=${id}`);
+  await page.getByRole("button", { name: /^Save .*/ }).first().waitFor();
+  await page.locator(`#row-${id}`).getByRole("button", { name: /^Save / }).click();
+  await page.goto("/saved/");
+  const item = page.locator(`#row-${id}`);
+  await item.getByRole("button").first().click();
+  await item.getByRole("combobox", { name: "Status" }).selectOption("interview");
+  await item.getByRole("textbox", { name: "What" }).fill("Call with HR");
+  await expect(item.getByText("Pick a date to save this step.")).toBeVisible();
+  const tomorrow = await page.evaluate(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 1);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+  });
+  await item.getByLabel("When").fill(tomorrow);
+  await item.getByRole("textbox", { name: "Notes" }).fill("Ask about hours");
+
+  await page.reload();
+  await expect(page.getByTestId("todo")).toContainText("Call with HR tomorrow");
+  await expect(page.getByRole("heading", { name: "Interview" })).toBeVisible();
+  await page.getByTestId("todo").getByRole("button").click();
+  await expect(item.getByRole("textbox", { name: "Notes" })).toHaveValue("Ask about hours");
+});
+
+test("a job from another site can be tracked, only with an https link", async ({ page }) => {
+  await page.goto("/saved/");
+  await page.getByRole("button", { name: "Add a job from another site" }).click();
+  await page.getByLabel("Job title").fill("Robotics Intern");
+  await page.getByLabel("Company").fill("ACME");
+  await page.getByLabel("Link to the posting").fill("http://acme.example/1");
+  await page.getByRole("button", { name: "Add job" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "https://" })).toBeVisible();
+  await page.getByLabel("Link to the posting").fill("https://acme.example/1");
+  await page.getByRole("button", { name: "Add job" }).click();
+  await page.reload();
+  const row = page.locator('li[id^="row-own-"]');
+  await expect(row).toContainText("Robotics Intern");
+  await expect(row).toContainText("Added by you"); // never "Closed", though the daily data doesn't have it
+});
+
+test("after Apply the board asks whether to track the application", async ({ page, context }) => {
+  await context.route(/^https:\/\/(?!localhost)/, (r) => r.fulfill({ body: "ok" }));
+  await openBoard(page, "/?job=e2e-ml-werkstudent");
+  await pane(page).getByRole("link", { name: /^(Apply|View on)/ }).click();
+  await pane(page).getByRole("button", { name: "Yes, track it" }).click();
+  await expect(pane(page).getByRole("combobox", { name: "Status" })).toHaveValue("applied");
+  await expect(page.locator("#row-e2e-ml-werkstudent").getByTestId("app-status")).toContainText("Applied");
+});

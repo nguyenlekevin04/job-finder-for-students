@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
-// Application status per saved job ("applied on 31 Oct"), kept in this browser only.
+// Application status, next step and notes per saved job, kept in this browser only.
 // Same pattern as useBookmarks: an external store over localStorage, every access in try/catch.
 const KEY = "dsj:applications:v1";
 const EVENT = "dsj:applications";
@@ -17,8 +17,10 @@ export const STATUS_LABELS: Record<AppStatus, string> = {
 };
 
 export interface Application {
-  status: AppStatus;
+  status: AppStatus | null; // null = not applied, but there is a note or a next step
   date: string; // "YYYY-MM-DD", the day the status was set
+  next?: { date: string; text: string };
+  note?: string;
 }
 type Store = Record<string, Application>;
 
@@ -26,9 +28,17 @@ const EMPTY: Store = {};
 let snapshot: Store | null = null;
 let persistent = true; // false once a write failed (private mode, blocked storage)
 
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 function valid(v: unknown): v is Application {
   const a = v as Application;
-  return !!a && STATUSES.includes(a.status) && typeof a.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(a.date);
+  return (
+    !!a &&
+    (a.status === null || STATUSES.includes(a.status)) &&
+    DAY.test(a.date) &&
+    (a.next === undefined || (!!a.next && DAY.test(a.next.date) && typeof a.next.text === "string")) &&
+    (a.note === undefined || typeof a.note === "string")
+  );
 }
 
 function read(): Store {
@@ -76,13 +86,14 @@ function today(): string {
 export function useApplications() {
   const store = useSyncExternalStore(subscribe, read, () => EMPTY);
 
-  /** Set a status (dated today) or clear it with null. */
-  const setStatus = useCallback((id: string, status: AppStatus | null) => {
-    const next = { ...read() };
-    if (status) next[id] = { status, date: today() };
-    else delete next[id];
-    write(next);
+  /** Change a job's entry; one without status, next step and note goes away. */
+  const setTrack = useCallback((id: string, patch: Partial<Application>) => {
+    const { [id]: old, ...rest } = read();
+    const entry: Application = { ...(old ?? { status: null, date: today() }), ...patch };
+    write(entry.status || entry.next || entry.note ? { ...rest, [id]: entry } : rest);
   }, []);
+  /** Set a status (dated today) or clear it with null. */
+  const setStatus = useCallback((id: string, status: AppStatus | null) => setTrack(id, { status, date: today() }), [setTrack]);
 
-  return { applications: store, setStatus, persistent };
+  return { applications: store, setStatus, setTrack, persistent };
 }
