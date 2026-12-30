@@ -5,7 +5,8 @@ import type { Job } from "./types";
 
 // Bookmarks live in this browser only. Whole jobs are stored, so a saved job
 // stays visible even after it disappears from the daily data.
-const KEY = "dsj:bookmarks:v1";
+export const BOOKMARKS_KEY = "dsj:bookmarks:v1";
+const KEY = BOOKMARKS_KEY;
 const EVENT = "dsj:bookmarks";
 
 type Store = Record<string, Job>;
@@ -33,6 +34,9 @@ function write(next: Store) {
   }
   window.dispatchEvent(new Event(EVENT));
 }
+
+/** For lib/account.ts: what the student saved on another device. */
+export const replaceBookmarks = (next: Store) => write(next);
 
 function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) => {

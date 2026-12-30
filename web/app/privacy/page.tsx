@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ANALYTICS_ON } from "@/lib/analytics";
+import { LOGIN_ON } from "@/lib/loginOn";
 import { LEGAL_PLACEHOLDERS, OPERATOR } from "@/lib/legal";
 
 // TODO before launch: check this text with a privacy policy generator (e.g. eRecht24)
@@ -56,7 +57,7 @@ const SECTIONS: [string, React.ReactNode][] = [
       <p>
         The job list is loaded by your browser directly from our database at Supabase (Supabase Inc., 970 Toa Payoh North #07-04, Singapore 318992).
         Like any web request, this sends your IP address and browser details to Supabase, which may log them briefly to run
-        and protect the service. The request reads the public job list only; nothing about you is stored in the database.
+        and protect the service. The request reads the public job list only and stores nothing about you.
       </p>
       <p>Legal basis: Art. 6 (1) (f) GDPR, our legitimate interest in showing you the jobs.</p>
     </>,
@@ -90,8 +91,8 @@ const SECTIONS: [string, React.ReactNode][] = [
           opens with them next time.
         </li>
         <li>
-          <code className={code}>dsj:skills:v1</code>: the skills you picked in “Find my matches”, to put fitting jobs first. They
-          are never sent anywhere.
+          <code className={code}>dsj:skills:v1</code>: the skills you picked in “Find my matches”, to put fitting jobs
+          first.
         </li>
         <li>
           <code className={code}>dsj:install:v1</code>: the day you tapped “Not now” on the home-screen offer, so it
@@ -106,11 +107,40 @@ const SECTIONS: [string, React.ReactNode][] = [
         </li>
       </ul>
       <p>
-        This data never leaves your device and is never sent to us. You can delete it at any time by clearing this site’s
+        {LOGIN_ON
+          ? "This data stays on your device unless you sign in (see “Your account”)."
+          : "This data never leaves your device and is never sent to us."}{" "}
+        You can delete it at any time by clearing this site’s
         data in your browser settings.
       </p>
     </>,
   ],
+  ...(LOGIN_ON
+    ? ([
+        [
+          "Your account (only if you sign in)",
+          <>
+            <p>
+              The site works without an account. If you choose “Continue with Google”, Google (Google Ireland Limited, Gordon
+              House, Barrow Street, Dublin 4, Ireland) confirms who you are and passes on your name, email address, profile
+              picture address and Google account number. We never see your password. Google learns that you signed in here.
+            </p>
+            <p>
+              Your account then holds the jobs you saved, your application status, next steps and notes, and the skills and
+              interests you picked, so they’re the same on all your devices. It is stored at Supabase, our database provider
+              (see “Loading the jobs”). Please don’t write sensitive data about yourself or others into the notes. Saved
+              searches, hidden jobs and settings stay on the device. The sign-in itself is kept in your browser’s local
+              storage (<code className={code}>internstack-auth</code>, <code className={code}>internstack-sync</code>).
+            </p>
+            <p>
+              We keep it until you delete it: “Delete my account” on the account page removes the account and everything in it
+              at once. Signing out removes the data from that device only. Legal basis: Art. 6 (1) (b) GDPR, providing the
+              account you asked for.
+            </p>
+          </>,
+        ],
+      ] as [string, React.ReactNode][])
+    : []),
   ...(ANALYTICS_ON
     ? ([
         [

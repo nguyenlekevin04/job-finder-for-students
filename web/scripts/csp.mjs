@@ -27,9 +27,10 @@ const preview = process.env.NEXT_PUBLIC_DEPLOY_ENV === "staging" ? "https://verc
 const connect = [
   "'self'",
   origin(process.env.NEXT_PUBLIC_SUPABASE_URL),
+  origin(process.env.NEXT_PUBLIC_AUTH_URL?.trim()),
   process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID?.trim() ? "https://gateway.umami.is" : "",
   preview,
-].filter(Boolean);
+].filter((v, i, all) => v && all.indexOf(v) === i);
 
 const INLINE = /<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g;
 

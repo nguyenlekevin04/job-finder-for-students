@@ -9,6 +9,11 @@ import { searchLabel, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
 import { isOwn, OWN, todo } from "@/lib/tracker";
 import type { Job } from "@/lib/types";
+import { useAccount } from "@/lib/account";
+import { storedInterests } from "@/lib/interests";
+import { LOGIN_ON } from "@/lib/loginOn";
+import { recommend, storedSkills } from "@/lib/match";
+import { useHidden } from "@/lib/useHidden";
 import { AddJob } from "./AddJob";
 import { JobRow } from "./JobRow";
 import { EmptyState, LoadingList } from "./States";
@@ -20,6 +25,8 @@ const stageLabel = (st: (typeof STAGES)[number]) => (st === "none" ? "Not applie
 export function SavedJobs() {
   const { saved, toggle, count } = useBookmarks();
   const { state } = useJobsFile();
+  const signedIn = useAccount().status === "in";
+  const { isHidden } = useHidden();
   const [open, setOpen] = useState<string | null>(null);
   // Jobs removed during this visit stay in the list as "Save for later", so the
   // same button undoes a mis-tap and keeps focus. Gone on the next visit.
@@ -74,6 +81,11 @@ export function SavedJobs() {
     })
     .sort((a, b) => a.days - b.days);
 
+  // The student's own skills and fields; read again when a sync brings them from another device.
+  const skills = storedSkills();
+  const tips =
+    state.status === "ready" ? recommend(state.data.jobs, Object.values(saved), skills, storedInterests(), (id) => id in saved || id in removed || id in applications || isHidden(id)) : [];
+
   const toggleSave = (job: Job) => {
     const wasSaved = job.id in saved;
     setRemoved((r) => {
@@ -95,8 +107,16 @@ export function SavedJobs() {
       <p className="mt-4 max-w-md text-[17px] leading-snug text-muted">
         {/* Removed rows stay listed this visit, so keep counting instead of showing the empty text. */}
         {count > 0 || list.length > 0
-          ? `${count} job${count === 1 ? "" : "s"} kept for later, stored in this browser only.`
-          : "Jobs you save show up here. They're stored in this browser only."}
+          ? `${count} job${count === 1 ? "" : "s"} kept for later${signedIn ? "" : ", stored in this browser only"}.`
+          : `Jobs you save show up here.${signedIn ? "" : " They're stored in this browser only."}`}
+        {LOGIN_ON && !signedIn && (
+          <>
+            {" "}
+            <Link href="/account/" className="focus-ring link-u rounded text-ink">
+              Sign in to have them on all your devices
+            </Link>
+          </>
+        )}
       </p>
       <p role="status" className="sr-only">
         {announce}
@@ -240,6 +260,29 @@ export function SavedJobs() {
           </>
         )}
       </div>
+
+      {tips.length > 0 && (
+        <section aria-labelledby="tips-title" className="mt-14" data-testid="recommended">
+          <h2 id="tips-title" className="text-xl font-semibold tracking-[-0.03em]">
+            Recommended for you
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">Open jobs that fit {[skills.length && "your skills", count && "the jobs you saved"].filter(Boolean).join(" and ") || "your interests"}.</p>
+          <ol className="mt-3 border-b border-line">
+            {tips.map((job) => (
+              <JobRow
+                key={job.id}
+                job={job}
+                open={open === job.id}
+                onToggle={(id) => setOpen((o) => (o === id ? null : id))}
+                saved={false}
+                onToggleSave={toggleSave}
+                skills={skills}
+                quickSave
+              />
+            ))}
+          </ol>
+        </section>
+      )}
     </div>
   );
 }

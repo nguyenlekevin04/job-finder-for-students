@@ -14,7 +14,7 @@ export function Tracker({ id }: { id: string }) {
   const [draft, setText] = useState("");
   const text = app?.next?.text ?? draft;
   return (
-    <div role="group" aria-label="My application" className="mt-5 grid gap-3 rounded-xl bg-ink/5 p-4 sm:grid-cols-2">
+    <div role="group" aria-label="My application" className="mt-5 grid grid-cols-1 gap-3 rounded-xl bg-ink/5 p-4 sm:grid-cols-2">
       <label className="grid gap-1 text-[13px] text-muted">
         Status
         <select value={app?.status ?? ""} onChange={(e) => {
@@ -30,9 +30,9 @@ export function Tracker({ id }: { id: string }) {
           ))}
         </select>
       </label>
-      <div role="group" aria-labelledby={`${uid}-next`} className="grid gap-1 text-[13px] text-muted">
+      <div role="group" aria-labelledby={`${uid}-next`} className="grid grid-cols-1 gap-1 text-[13px] text-muted">
         <span id={`${uid}-next`}>Next step</span>
-        <div className="flex gap-2">
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             value={text}
             maxLength={80}
@@ -42,7 +42,7 @@ export function Tracker({ id }: { id: string }) {
               setText(e.target.value);
               if (app?.next) setTrack(id, { next: { ...app.next, text: e.target.value } });
             }}
-            className={`${field} min-w-0 flex-1 text-ink`}
+            className={`${field} min-w-0 text-ink sm:flex-1`}
           />
           <input
             type="date"
@@ -55,7 +55,7 @@ export function Tracker({ id }: { id: string }) {
               setText(text); // keeps the words when the date is cleared
               setTrack(id, { next: date ? { date, text } : undefined });
             }}
-            className={`${field} w-[140px] text-ink`}
+            className={`${field} text-ink sm:w-[140px]`}
           />
         </div>
         {text.trim() && !app?.next && <span role="status">Pick a date to save this step.</span>}

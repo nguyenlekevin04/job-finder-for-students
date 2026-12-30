@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import fixture from "./fixtures/jobs.json" with { type: "json" };
 
 // Release smoke test: the site built from e2e/fixtures/jobs.json (see e2e/build.mjs).
@@ -520,7 +520,7 @@ test("track an application on a saved job, keep it after a reload and filter by 
   await page.reload();
   await expect(page.getByTestId("app-status")).toContainText("Applied");
   await page.getByRole("button", { name: /^Applied 1/ }).click();
-  await expect(page.locator('li[id^="row-"]')).toHaveCount(1);
+  await expect(page.locator('li[id^="row-"]:not([data-testid="recommended"] *)')).toHaveCount(1);
   await page.getByRole("button", { name: /^Not applied/ }).waitFor({ state: "detached" }); // nothing else saved
 });
 
@@ -847,4 +847,90 @@ test("after Apply the board asks whether to track the application", async ({ pag
   await pane(page).getByRole("button", { name: "Yes, track it" }).click();
   await expect(pane(page).getByRole("combobox", { name: "Status" })).toHaveValue("applied");
   await expect(page.locator("#row-e2e-ml-werkstudent").getByTestId("app-status")).toContainText("Applied");
+});
+
+/** Stands in for Supabase: Google says yes at once, and all contexts given the same `rows` share one account. */
+async function fakeAccount(context: BrowserContext, rows: Map<string, unknown>) {
+  const user = { id: "00000000-0000-0000-0000-000000000001", email: "student@example.com", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2027-01-01" };
+  const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp })}.${b64({ s: 1 })}`;
+  await context.route("https://auth.e2e.test/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+    const json = (body: unknown, status = 200) => route.fulfill({ status, headers, json: body });
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+    if (url.pathname === "/auth/v1/authorize") {
+      expect(url.searchParams.get("provider")).toBe("google");
+      return route.fulfill({ status: 302, headers: { location: `${url.searchParams.get("redirect_to")}?code=abc` } });
+    }
+    if (url.pathname === "/auth/v1/token") return json({ access_token: token, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp, user });
+    if (url.pathname === "/rest/v1/user_items") {
+      expect(req.headers().authorization).toBe(`Bearer ${token}`);
+      if (req.method() === "GET") return json([...rows].map(([id, data]) => ({ id, data })));
+      if (req.method() === "POST") for (const r of req.postDataJSON() as { id: string; data: unknown }[]) rows.set(r.id, r.data);
+      if (req.method() === "DELETE") for (const m of url.searchParams.get("id")!.matchAll(/"([^"]+)"/g)) rows.delete(m[1]);
+      return route.fulfill({ status: 204, headers });
+    }
+    if (url.pathname === "/rest/v1/rpc/delete_account") rows.clear();
+    return json({});
+  });
+}
+
+async function signIn(page: Page) {
+  await page.goto("/account/");
+  await page.getByRole("button", { name: "Continue with Google" }).click();
+  await expect(page.getByText("student@example.com")).toBeVisible();
+  await expect(page.getByText("up to date on all your devices")).toBeVisible();
+  expect(new URL(page.url()).search).toBe(""); // the sign-in code doesn't stay in the address
+}
+
+test("signed in, saved jobs follow the student to the phone and back, and leave with the sign-out", async ({ page, context, browser, baseURL }) => {
+  const rows = new Map<string, unknown>();
+  await fakeAccount(context, rows);
+  await openBoard(page);
+  await page.locator("#row-e2e-ml-werkstudent").getByRole("button", { name: /^Save / }).click();
+  await signIn(page);
+  expect([...rows.keys()]).toEqual(["job:e2e-ml-werkstudent"]); // what was saved before signing in moved along
+
+  const phone = await browser.newContext({ baseURL, viewport: { width: 320, height: 740 }, hasTouch: true, isMobile: true });
+  await fakeAccount(phone, rows);
+  const mobile = await phone.newPage();
+  await signIn(mobile);
+  expect(await mobile.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await mobile.goto("/saved/");
+  const item = mobile.locator("#row-e2e-ml-werkstudent");
+  await item.getByRole("button").first().click();
+  await item.getByRole("textbox", { name: "Notes" }).fill("Written on the phone");
+  await expect.poll(() => JSON.stringify(rows.get("app:e2e-ml-werkstudent") ?? "")).toContain("Written on the phone");
+  expect(await mobile.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.goto("/saved/");
+  const desk = page.locator("#row-e2e-ml-werkstudent");
+  await desk.getByRole("button").first().click();
+  await expect(desk.getByRole("textbox", { name: "Notes" })).toHaveValue("Written on the phone");
+
+  await page.goto("/account/");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await page.goto("/saved/");
+  await expect(page.getByText("Nothing saved yet")).toBeVisible();
+  expect(rows.size).toBe(2); // still in the account
+  await phone.close();
+});
+
+test("deleting the account empties it and keeps this device's copy", async ({ page, context }) => {
+  const rows = new Map<string, unknown>([["skills", ["Python"]]]);
+  await fakeAccount(context, rows);
+  await openBoard(page);
+  await page.locator("#row-e2e-ml-werkstudent").getByRole("button", { name: /^Save / }).click();
+  await signIn(page);
+  page.on("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  expect(rows.size).toBe(0);
+  await page.goto("/saved/");
+  await expect(page.locator("#row-e2e-ml-werkstudent")).toBeVisible();
+  await expect(page.getByTestId("recommended")).toBeVisible(); // skills came from the account, jobs that ask for them follow
 });

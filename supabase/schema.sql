@@ -142,3 +142,48 @@ revoke all on function public.subscribe_push(text, text, text, text, text[], tex
 revoke all on function public.unsubscribe_push(text) from public;
 grant execute on function public.subscribe_push(text, text, text, text, text[], text[]) to anon, authenticated;
 grant execute on function public.unsubscribe_push(text) to anon, authenticated;
+
+-- ------------------------------------------------------------- Accounts (sync) --
+-- What a signed-in student keeps in their account (web/lib/sync.ts): one row per saved job
+-- ("job:<id>"), application ("app:<id>"), their skills and their interests. Sign-in is Supabase
+-- Auth with Google. Row level security: everyone sees and changes only their own rows.
+create table if not exists public.user_items (
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  id      text not null check (id ~ '^(job|app):[A-Za-z0-9_-]{1,80}$' or id in ('skills', 'interests')),
+  data    jsonb not null check (octet_length(data::text) <= 16000),
+  primary key (user_id, id)
+);
+alter table public.user_items enable row level security;
+revoke all on public.user_items from anon, authenticated;
+grant select, insert, update, delete on public.user_items to authenticated;
+grant all on public.user_items to service_role;
+
+drop policy if exists "Own items only" on public.user_items;
+create policy "Own items only" on public.user_items
+  for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- At most 600 rows per account, so one account can't fill the free database.
+create or replace function public.limit_user_items() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0)); -- no way around it with parallel requests
+  -- An upsert of an existing row passes here too, so only a really new row counts.
+  if not exists (select 1 from public.user_items where user_id = new.user_id and id = new.id)
+     and (select count(*) from public.user_items where user_id = new.user_id) >= 600 then
+    raise exception 'account full';
+  end if;
+  return new;
+end $$;
+revoke all on function public.limit_user_items() from public, anon, authenticated;
+drop trigger if exists limit_user_items on public.user_items;
+create trigger limit_user_items before insert on public.user_items
+  for each row execute function public.limit_user_items();
+
+-- "Delete my account": removes the caller's sign-in, and with it every row above (cascade).
+create or replace function public.delete_account() returns void
+language sql security definer set search_path = '' as $$
+  delete from auth.users where id = (select auth.uid());
+$$;
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

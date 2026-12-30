@@ -7,6 +7,7 @@ export const INTERESTS_KEY = "dsj:interests:v1";
 
 export function rememberInterests(fields: Field[]): void {
   setPref(INTERESTS_KEY, fields.join(","));
+  if (typeof window !== "undefined") window.dispatchEvent?.(new Event("dsj:profile"));
 }
 
 export function storedInterests(): Field[] {

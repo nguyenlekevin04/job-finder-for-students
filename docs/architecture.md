@@ -191,3 +191,18 @@ There is no staging environment (production only since 2026-11-17). Vercel still
 - **Every visit queries Supabase:** fine at today's size; the CDN switch point is in `docs/capacity.md`.
 - **Free plans:** no Supabase backups (the data is rebuilt daily), projects pause after 7 days without writes (the daily fetch prevents it), Vercel Hobby is non-commercial.
 - **Render forward** is temporary and goes after 2027-01-31.
+
+## Accounts (optional sign-in)
+
+Sign-in exists only where `NEXT_PUBLIC_AUTH_URL` (the Supabase project's address) is set at build time. Everything works without an account.
+
+- **Sign-in:** Supabase Auth with Google, PKCE flow, back to `/account/`. No passwords and no emails of our own.
+- **Data:** `user_items`, one row per saved job, application, the skills and the interests. Row level security limits every request to the caller's own rows; `anon` has no access. A trigger caps an account at 600 rows of 16 KB.
+- **Sync:** the pages keep reading localStorage. `lib/sync.ts` merges device, account and the last common version, so deletions travel too and conflicting notes are joined, never dropped.
+- **Leaving:** signing out clears the data from the device; `delete_account()` removes the user and, by cascade, every row.
+
+Setup, once, by the owner:
+
+1. Google Cloud: OAuth client of type "Web application" with the redirect address `https://<project>.supabase.co/auth/v1/callback`; publish the consent screen.
+2. Supabase, Authentication: enable Google with that client's id and secret; turn the Email provider off; set the site URL to `https://internstack.vercel.app` and allow only `https://internstack.vercel.app/account/` as a redirect address.
+3. Vercel, Production: `NEXT_PUBLIC_AUTH_URL` = the Supabase address, then redeploy.
