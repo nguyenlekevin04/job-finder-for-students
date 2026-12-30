@@ -7,7 +7,7 @@ import { feedbackHref } from "@/lib/legal";
 import { deadlineIcs } from "@/lib/ics";
 import { isGermanPosting, translateUrl } from "@/lib/share";
 import { matched } from "@/lib/match";
-import { ageLabel, applyLabel, daysUntil, formatDate, isNew, jobTerms } from "@/lib/format";
+import { ageLabel, applyLabel, daysUntil, formatDate, isNew, jobTerms, relativeDay } from "@/lib/format";
 import { BOARD_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job } from "@/lib/types";
 import { isOwn } from "@/lib/tracker";
 import { STATUS_LABELS, useApplications, type Application } from "@/lib/useApplications";
@@ -61,7 +61,7 @@ export function jobPlace(job: Job): string {
 export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSave, ...detail }: Props) {
   const { job, saved, onToggleSave, closed, application, skills = [] } = detail;
   const hits = matched(job, skills);
-  const fresh = showNew && !closed && (newSince ? job.firstSeen > newSince : isNew(job.firstSeen));
+  const fresh = showNew && !closed && !isOwn(job) && (newSince ? job.firstSeen > newSince : isNew(job.firstSeen));
   const panelId = `job-${job.id}`;
   const typeLabel = closed ? "Closed" : isOwn(job) ? "Added by you" : job.types.map((t) => TYPE_LABELS[t]).join(" / ");
   const terms = jobTerms(job);
@@ -91,7 +91,7 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
           <span className="mt-1 block text-[13px] text-muted tabular-nums">
             {fresh && <b className="font-semibold text-orange-text">New · </b>}
             {typeLabel}
-            {terms.line && ` · ${terms.line}`} · {ageLabel(job)}
+            {terms.line && ` · ${terms.line}`} · {isOwn(job) ? relativeDay(job.firstSeen) : ageLabel(job)}
           </span>
           {hits.length > 0 && <span className="mt-1 block text-[13px] font-semibold text-sage-ink">✓ {hits.join(", ")}</span>}
           {application?.status && (
@@ -136,9 +136,11 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onCom
   const terms = jobTerms(job);
   const own = isOwn(job);
   const { setStatus } = useApplications();
+  const box = useRef<HTMLDivElement>(null);
+  const focus = (selector: string) => requestAnimationFrame(() => box.current?.querySelector<HTMLElement>(selector)?.focus());
   const [ask, setAsk] = useState(false); // after "Apply": did you?
   return (
-    <>
+    <div ref={box}>
       {closed && (
         <p className="mb-4 border-l-2 border-rule pl-3 text-sm text-muted">This job is no longer available.</p>
       )}
@@ -224,6 +226,7 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onCom
         ) : (
           <>
             <a
+              data-apply
               href={primary.url}
               target="_blank"
               rel="noreferrer"
@@ -273,18 +276,22 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onCom
             onClick={() => {
               if (!saved) onToggleSave(job);
               setStatus(job.id, "applied");
+              focus("select");
             }}
             className="focus-ring min-h-10 rounded-[10px] border-[1.5px] border-ink px-4 font-semibold hover:bg-ink/5"
           >
             Yes, track it
           </button>
-          <button type="button" onClick={() => setAsk(false)} className="focus-ring hit link-u rounded text-muted hover:text-ink">
+          <button type="button" onClick={() => {
+              setAsk(false);
+              focus("[data-apply]");
+            }} className="focus-ring hit link-u rounded text-muted hover:text-ink">
             Not yet
           </button>
         </p>
       )}
       {saved && <Tracker id={job.id} />}
-    </>
+    </div>
   );
 }
 

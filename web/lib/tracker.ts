@@ -5,7 +5,7 @@ import type { Application } from "./useApplications";
 /** Days without an answer after which following up is normal. */
 export const FOLLOW_UP_DAYS = 14;
 
-const OWN = "own-";
+export const OWN = "own-";
 /** A job the student added from another site: never in the daily data, so never "closed". */
 export const isOwn = (job: Job) => job.id.startsWith(OWN);
 

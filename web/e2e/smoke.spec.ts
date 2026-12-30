@@ -805,8 +805,9 @@ test("the tracker keeps status, next step and notes, and lists what to do", asyn
   await page.goto("/saved/");
   const item = page.locator(`#row-${id}`);
   await item.getByRole("button").first().click();
-  await item.getByRole("combobox", { name: "Status" }).selectOption("interview");
   await item.getByRole("textbox", { name: "What" }).fill("Call with HR");
+  await item.getByRole("combobox", { name: "Status" }).selectOption("interview"); // moves the row, keeps the text
+  await expect(item.getByRole("combobox", { name: "Status" })).toBeFocused();
   await expect(item.getByText("Pick a date to save this step.")).toBeVisible();
   const tomorrow = await page.evaluate(() => {
     const d = new Date();

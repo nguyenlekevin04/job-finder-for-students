@@ -67,11 +67,11 @@ const SECTIONS: [string, React.ReactNode][] = [
       <p>A few settings are kept in your browser’s local storage so the site works the way you left it:</p>
       <ul className="list-disc space-y-1 pl-5">
         <li>
-          <code className={code}>dsj:bookmarks:v1</code>: the jobs you saved for later.
+          <code className={code}>dsj:bookmarks:v1</code>: the jobs you saved for later, including the ones you added yourself.
         </li>
         <li>
-          <code className={code}>dsj:applications:v1</code>: the application status, next steps and notes you keep on saved jobs (applied,
-          interview, offer, rejected) and the day you set it.
+          <code className={code}>dsj:applications:v1</code>: the application status (applied, interview, offer, rejected), the day you
+          set it, and the next steps and notes you write for a job.
         </li>
         <li>
           <code className={code}>dsj:searches:v1</code>: the searches you saved (filters and search text) and the date of
@@ -120,7 +120,7 @@ const SECTIONS: [string, React.ReactNode][] = [
               To learn which parts of the board help students, we count visits with Umami (Umami Software, Inc., USA), a
               cookieless analytics service. It counts which pages are opened, the referring site, the browser and operating
               system, device type, screen size, language and approximate location (country, region, city), which filters are turned on (for example “Werkstudent” or “Up to 20 h/week”, never what you
-              type into search) and clicks on the Apply button with the job board the link goes to, that a search was saved (not which one) that a deadline was added to a calendar, clicks on the feedback and report links, that alerts were turned on, clicks on “Read in English”, that this week’s jobs were copied or shared (not which ones), that a job was hidden (not which one), that the “All jobs at …” filter or the company menu was used (not for which company) that a suggestion under a short list was used (not which one), whether “Find my matches” was finished or skipped (not your answers) and that the home-screen offer was used.
+              type into search) and clicks on the Apply button with the job board the link goes to (for a job you added yourself only “own”), that a search was saved (not which one) that a deadline was added to a calendar, clicks on the feedback and report links, that alerts were turned on, clicks on “Read in English”, that this week’s jobs were copied or shared (not which ones), that a job was hidden (not which one), that the “All jobs at …” filter or the company menu was used (not for which company) that a suggestion under a short list was used (not which one), whether “Find my matches” was finished or skipped (not your answers) and that the home-screen offer was used.
             </p>
             <p>
               Umami sets no cookies and stores nothing in your browser. It doesn’t store your IP address; it only uses it,

@@ -28,24 +28,28 @@ const EMPTY: Store = {};
 let snapshot: Store | null = null;
 let persistent = true; // false once a write failed (private mode, blocked storage)
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/;
+export const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 function valid(v: unknown): v is Application {
   const a = v as Application;
   return (
     !!a &&
     (a.status === null || STATUSES.includes(a.status)) &&
-    DAY.test(a.date) &&
-    (a.next === undefined || (!!a.next && DAY.test(a.next.date) && typeof a.next.text === "string")) &&
-    (a.note === undefined || typeof a.note === "string")
+    DAY.test(a.date)
   );
+}
+
+/** A broken next step or note is dropped alone, never the rest of the entry. */
+function clean({ status, date, next, note }: Application): Application {
+  const okNext = !!next && DAY.test(next.date) && typeof next.text === "string";
+  return { status, date, ...(okNext && { next }), ...(typeof note === "string" && { note }) };
 }
 
 function read(): Store {
   if (snapshot) return snapshot;
   try {
     const raw = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
-    snapshot = Object.fromEntries(Object.entries(raw).filter(([, v]) => valid(v))) as Store;
+    snapshot = Object.fromEntries(Object.entries(raw).flatMap(([id, v]) => (valid(v) ? [[id, clean(v)]] : [])));
   } catch {
     snapshot = EMPTY;
   }
@@ -88,6 +92,7 @@ export function useApplications() {
 
   /** Change a job's entry; one without status, next step and note goes away. */
   const setTrack = useCallback((id: string, patch: Partial<Application>) => {
+    if (persistent) snapshot = null; // another tab may have written while nothing here listened
     const { [id]: old, ...rest } = read();
     const entry: Application = { ...(old ?? { status: null, date: today() }), ...patch };
     write(entry.status || entry.next || entry.note ? { ...rest, [id]: entry } : rest);
@@ -95,5 +100,12 @@ export function useApplications() {
   /** Set a status (dated today) or clear it with null. */
   const setStatus = useCallback((id: string, status: AppStatus | null) => setTrack(id, { status, date: today() }), [setTrack]);
 
-  return { applications: store, setStatus, setTrack, persistent };
+  /** Forget entries for good (own jobs that were removed). */
+  const forget = useCallback((ids: string[]) => {
+    if (persistent) snapshot = null;
+    const old = read();
+    if (ids.some((id) => id in old)) write(Object.fromEntries(Object.entries(old).filter(([id]) => !ids.includes(id))));
+  }, []);
+
+  return { applications: store, forget, setStatus, setTrack, persistent };
 }

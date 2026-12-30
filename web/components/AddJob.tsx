@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { localDay } from "@/lib/format";
 import { httpsUrl, ownJob } from "@/lib/tracker";
 import type { Job } from "@/lib/types";
@@ -11,9 +11,10 @@ const field = "focus-ring min-h-11 w-full rounded-lg border border-line bg-canva
 export function AddJob({ onAdd }: { onAdd: (job: Job) => void }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="focus-ring hit link-u mt-6 rounded text-[15px] font-semibold">
+      <button ref={button} type="button" onClick={() => setOpen(true)} className="focus-ring hit link-u mt-6 rounded text-[15px] font-semibold">
         Add a job from another site
       </button>
     );
@@ -57,7 +58,12 @@ export function AddJob({ onAdd }: { onAdd: (job: Job) => void }) {
         <button type="submit" className="focus-ring min-h-11 rounded-[10px] bg-btn px-5 text-[15px] font-semibold text-btn-ink">
           Add job
         </button>
-        <button type="button" onClick={() => setOpen(false)} className="focus-ring hit link-u rounded text-muted hover:text-ink">
+        <button type="button" onClick={() => {
+            setError(false);
+            setOpen(false);
+            requestAnimationFrame(() => button.current?.focus());
+          }}
+          className="focus-ring hit link-u rounded text-muted hover:text-ink">
           Cancel
         </button>
       </div>

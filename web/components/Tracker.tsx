@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { STATUS_LABELS, STATUSES, useApplications, type AppStatus } from "@/lib/useApplications";
+import { DAY, STATUS_LABELS, STATUSES, useApplications, type AppStatus } from "@/lib/useApplications";
 
 const field = "focus-ring min-h-10 rounded-lg border border-line bg-canvas px-2.5 text-base sm:text-[15px]";
 
@@ -11,12 +11,17 @@ export function Tracker({ id }: { id: string }) {
   const app = applications[id];
   const uid = useId();
   // The text of a next step waits here until it has a date.
-  const [text, setText] = useState(app?.next?.text ?? "");
+  const [draft, setText] = useState("");
+  const text = app?.next?.text ?? draft;
   return (
     <div role="group" aria-label="My application" className="mt-5 grid gap-3 rounded-xl bg-ink/5 p-4 sm:grid-cols-2">
       <label className="grid gap-1 text-[13px] text-muted">
         Status
-        <select value={app?.status ?? ""} onChange={(e) => setStatus(id, (e.target.value || null) as AppStatus | null)} className={`${field} font-semibold text-ink`}>
+        <select value={app?.status ?? ""} onChange={(e) => {
+            const select = e.currentTarget;
+            setStatus(id, (select.value || null) as AppStatus | null);
+            requestAnimationFrame(() => select.focus()); // the row moves to its new group, which drops focus
+          }} className={`${field} font-semibold text-ink`}>
           <option value="">Not applied</option>
           {STATUSES.map((st) => (
             <option key={st} value={st}>
@@ -41,9 +46,15 @@ export function Tracker({ id }: { id: string }) {
           />
           <input
             type="date"
+            max="9999-12-31"
             value={app?.next?.date ?? ""}
             aria-label="When"
-            onChange={(e) => setTrack(id, { next: e.target.value ? { date: e.target.value, text } : undefined })}
+            onChange={(e) => {
+              const date = e.target.value;
+              if (date && !DAY.test(date)) return;
+              setText(text); // keeps the words when the date is cleared
+              setTrack(id, { next: date ? { date, text } : undefined });
+            }}
             className={`${field} w-[140px] text-ink`}
           />
         </div>

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { applyFilters, filtersFromParams, isExpired, jobDate, makeIndex } from "@/lib/filters";
 import { STATUS_LABELS, useApplications, type AppStatus } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
 import { searchLabel, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
-import { isOwn, todo } from "@/lib/tracker";
+import { isOwn, OWN, todo } from "@/lib/tracker";
 import type { Job } from "@/lib/types";
 import { AddJob } from "./AddJob";
 import { JobRow } from "./JobRow";
@@ -25,7 +25,8 @@ export function SavedJobs() {
   // same button undoes a mis-tap and keeps focus. Gone on the next visit.
   const [removed, setRemoved] = useState<Record<string, Job>>({});
   const [announce, setAnnounce] = useState("");
-  const { applications, persistent } = useApplications();
+  const focusRow = (id: string) => requestAnimationFrame(() => document.getElementById(`row-${id}`)?.querySelector("button")?.focus());
+  const { applications, forget, persistent } = useApplications();
   const { searches, remove: removeSearch, markSeen } = useSavedSearches();
   // Per saved search: its matches today and how many are newer than when it was last opened.
   const searchRows = useMemo(() => {
@@ -59,6 +60,11 @@ export function SavedJobs() {
 
   // A status filter whose last job changed status falls back to "All" instead of an empty list.
   const shown = show !== null && list.some(({ job }) => matches(job.id, show)) ? show : null;
+
+  // An own job removed on an earlier visit can't come back, so its notes go too.
+  useEffect(() => {
+    forget(Object.keys(applications).filter((id) => id.startsWith(OWN) && !(id in saved) && !(id in removed)));
+  }, [applications, saved, removed, forget]);
 
   const todos = list
     .filter(({ isSaved }) => isSaved)
@@ -110,7 +116,7 @@ export function SavedJobs() {
                   onClick={() => {
                     setShow(null);
                     setOpen(job.id);
-                    requestAnimationFrame(() => document.getElementById(`row-${job.id}`)?.querySelector("button")?.focus());
+                    focusRow(job.id);
                   }}
                   className="focus-ring hit rounded text-left underline underline-offset-4"
                 >
@@ -164,6 +170,7 @@ export function SavedJobs() {
           setShow(null);
           setOpen(job.id);
           setAnnounce(`Added ${job.title}`);
+          focusRow(job.id);
         }}
       />
 
@@ -204,29 +211,32 @@ export function SavedJobs() {
               Your browser blocks storage, so statuses are kept only until you close this tab.
             </p>
           )}
-          {STAGES.map((stage) => {
-            const rows = list.filter(({ job }) => matches(job.id, stage) && matches(job.id, shown));
-            if (!rows.length) return null;
-            return (
-              <section key={stage} aria-label={stageLabel(stage)} className="mb-8">
-                {shown === null && <h2 className="pb-2 text-[15px] font-semibold">{stageLabel(stage)}</h2>}
-                <ol className="border-b border-line">
-                  {rows.map(({ job, closed, isSaved }) => (
-                    <JobRow
-                      key={job.id}
-                      job={job}
-                      open={open === job.id}
-                      onToggle={(id) => setOpen((o) => (o === id ? null : id))}
-                      saved={isSaved}
-                      onToggleSave={toggleSave}
-                      closed={closed}
-                      application={applications[job.id]}
-                    />
-                  ))}
-                </ol>
-              </section>
-            );
-          })}
+          {/* One list, so a job that changes its status moves without losing what's being typed. */}
+          <ol className="border-b border-line">
+            {STAGES.flatMap((stage) => {
+              const rows = list.filter(({ job }) => matches(job.id, stage) && matches(job.id, shown));
+              if (!rows.length) return [];
+              return [
+                shown === null && (
+                  <li key={stage} className="pt-7 pb-2 first:pt-0">
+                    <h2 className="text-[15px] font-semibold">{stageLabel(stage)}</h2>
+                  </li>
+                ),
+                ...rows.map(({ job, closed, isSaved }) => (
+                  <JobRow
+                    key={job.id}
+                    job={job}
+                    open={open === job.id}
+                    onToggle={(id) => setOpen((o) => (o === id ? null : id))}
+                    saved={isSaved}
+                    onToggleSave={toggleSave}
+                    closed={closed}
+                    application={applications[job.id]}
+                  />
+                )),
+              ];
+            })}
+          </ol>
           </>
         )}
       </div>
