@@ -1,6 +1,12 @@
+import { useSyncExternalStore } from "react";
 import { isNew } from "./format";
 import { boardPath, boardWhere, filtersToParams, type Filters } from "./filters";
 import { FIELD_LABELS, TYPE_LABELS, type Job } from "./types";
+
+const noSubscribe = () => () => {};
+// Native share sheet only on touch devices; desktop share dialogs are clumsy, copying is better there.
+const canNativeShare = () => typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
+export const useNativeShare = () => useSyncExternalStore(noSubscribe, canNativeShare, () => false);
 
 /** A posting written in German: not marked English-friendly, and not one that says no German is needed. */
 export function isGermanPosting(job: Job): boolean {

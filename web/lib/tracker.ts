@@ -3,7 +3,7 @@ import type { Job } from "./types";
 import type { Application } from "./useApplications";
 
 /** Days without an answer after which following up is normal. */
-export const FOLLOW_UP_DAYS = 14;
+const FOLLOW_UP_DAYS = 14;
 
 export const OWN = "own-";
 /** A job the student added from another site: never in the daily data, so never "closed". */

@@ -6,7 +6,7 @@ import { promptInstall, useInstallKind } from "@/lib/install";
 import { getPref, setPref, within } from "@/lib/prefs";
 
 /** "Not now" hides the offer for this many days. */
-export const INSTALL_SNOOZE_DAYS = 30;
+const INSTALL_SNOOZE_DAYS = 30;
 const KEY = "dsj:install:v1"; // the day "Not now" was tapped
 
 /**

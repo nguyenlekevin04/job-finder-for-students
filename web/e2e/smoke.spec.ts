@@ -978,3 +978,34 @@ test("interests and skills from another device show on the open board", async ({
   await expect(page.getByTestId("my-matches")).toHaveText("For you: Python");
   await expectOn(page, "Software");
 });
+
+test("the country menu narrows the global board, syncs the URL and leaves with the board", async ({ page }) => {
+  await openBoard(page, "/global/");
+  await filtersButton(page).click();
+  const countries = page.getByRole("combobox", { name: "Country" });
+  await expect(countries.getByRole("option")).toHaveText(["All countries", "China (1)", "Germany (1)", "Switzerland (1)", "Taiwan (1)"]);
+  await countries.selectOption("Taiwan");
+  await expect(count(page)).toHaveText(new RegExp(`^1 of ${GLOBAL.length} jobs`));
+  await expect(page).toHaveURL(/country=Taiwan/);
+  await page.keyboard.press("Escape");
+  await page.getByRole("combobox", { name: "Location" }).selectOption("dresden");
+  await expect(count(page)).toHaveText(new RegExp(`^${onBoard("dresden").length} jobs`));
+  await expect(page).not.toHaveURL(/country=/);
+});
+
+test("an open job leads to similar ones, beside the list and on a phone", async ({ page }) => {
+  await openBoard(page, "/all/?job=e2e-frontend-werkstudent");
+  const similar = page.getByRole("region", { name: "Similar jobs" });
+  await expect(similar).toHaveCount(0); // no other job asks for its skills
+  await openBoard(page, "/all/?job=e2e-remote-backend");
+  await similar.getByRole("button").first().click();
+  await expect(page).toHaveURL(/job=e2e-ml-werkstudent/);
+  await expect(pane(page).getByRole("heading", { level: 2 })).toContainText("Machine Learning");
+
+  await page.setViewportSize({ width: 360, height: 780 });
+  await openBoard(page, "/all/?job=e2e-remote-backend");
+  await similar.getByRole("button").first().click();
+  await expect(page.locator("#row-e2e-ml-werkstudent")).toBeInViewport();
+  await expect(page.locator("#row-e2e-ml-werkstudent").getByRole("link", { name: /Apply|View on/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});

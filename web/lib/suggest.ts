@@ -7,7 +7,7 @@ import { BOARD_LABELS, FIELD_LABELS, TYPE_LABELS, type Board, type Job } from ".
 export const FEW_RESULTS = 3;
 
 /** Boards worth suggesting from each board, nearest first. Remote is added for every city. */
-export const NEARBY: Record<Board, Board[]> = {
+const NEARBY: Record<Board, Board[]> = {
   all: [], // already every job
   dresden: ["leipzig", "chemnitz"],
   leipzig: ["dresden", "berlin"],
@@ -17,7 +17,7 @@ export const NEARBY: Record<Board, Board[]> = {
   remote: ["berlin", "dresden"],
 };
 
-export interface BoardSuggestion {
+interface BoardSuggestion {
   board: Board;
   label: string;
   count: number;
@@ -45,13 +45,13 @@ export function otherBoards(allJobs: Job[], f: Filters, visible: (j: Job) => boo
     .map((board) => {
       const jobs = allJobs.filter((j) => inCity(j, board) && visible(j));
       const index = f.q.trim() && jobs.length ? boardIndex(allJobs, board) : null;
-      const count = jobs.length ? applyFilters(jobs, { ...f, city: board, job: null }, index).length : 0;
+      const count = jobs.length ? applyFilters(jobs, { ...f, city: board, country: null, job: null }, index).length : 0;
       return { board, label: BOARD_LABELS[board], count };
     })
     .filter((s) => s.count > 0);
 }
 
-export interface Removal {
+interface Removal {
   label: string; // what to remove, as the filter calls it
   patch: Partial<Filters>;
   count: number; // jobs on this board without it
@@ -68,6 +68,7 @@ function removals(f: Filters): Omit<Removal, "count">[] {
   if (f.hours) out.push({ label: "“Up to 20 h/week”", patch: { hours: false } });
   if (f.fresh) out.push({ label: "“Fresh this week”", patch: { fresh: false } });
   if (f.since) out.push({ label: "“New since your last visit”", patch: { since: null } });
+  if (f.country) out.push({ label: `“${f.country}”`, patch: { country: null } });
   if (f.company) out.push({ label: `“at ${f.company}”`, patch: { company: null } });
   return out;
 }

@@ -22,7 +22,7 @@ import { useApplications } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
 import { useHidden } from "@/lib/useHidden";
 import { FEW_RESULTS } from "@/lib/suggest";
-import { BEST, matched, rememberSkills, storedSkills } from "@/lib/match";
+import { BEST, matched, rememberSkills, similar, storedSkills } from "@/lib/match";
 import { rememberInterests, storedInterests, withInterests } from "@/lib/interests";
 import { getPref, setPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
@@ -137,7 +137,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const update = (patch: Partial<Filters>) => {
     if (patch.fields) rememberInterests(patch.fields); // only the student's own choice, never a shared link's
     // Another board closes the open job, or a job that isn't there would pull the board back.
-    setFilters((f) => ({ ...f, ...(patch.city && patch.city !== f.city && { job: null }), ...patch }));
+    setFilters((f) => ({ ...f, ...(patch.city && patch.city !== f.city && { job: null, country: null }), ...patch }));
   };
   const reset = () => {
     rememberInterests([]);
@@ -167,6 +167,12 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
   const toggleSave = (job: Job) => {
     if (!isSaved(job.id)) unhide(job.id);
     toggle(job);
+  };
+  // From "Similar jobs": opens the job where the student can see it, beside or in the list.
+  const openSimilar = (id: string) => {
+    focusRow.current = id;
+    setFilters((f) => ({ ...f, job: id }));
+    requestAnimationFrame(() => document.getElementById(`row-${id}`)?.scrollIntoView({ block: wide ? "nearest" : "start" }));
   };
   const showCompany = (company: string) => {
     setFilters((f) => ({ ...f, company, job: null }));
@@ -386,7 +392,7 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
           onSetup={() => {
             setReopened(true);
             if (welcome) setPref(WELCOME_KEY, "skip");
-            else setFilters((f) => ({ ...f, q: "", company: null, since: null, fresh: false })); // the setup's counts don't know them
+            else setFilters((f) => ({ ...f, q: "", company: null, country: null, since: null, fresh: false })); // the setup's counts don't know them
             setWelcome(!welcome);
           }}
         >
@@ -525,6 +531,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                           saved={isSaved(job.id)}
                           application={applications[job.id]}
                           {...actions}
+                          similar={!wide && filters.job === job.id ? similar(job, results) : undefined}
+                          onOpen={openSimilar}
                           onCompany={filters.company === job.company ? undefined : showCompany}
                           hidden={isHidden(job.id)}
                           showNew={(newMode === "since" && sinceCount < jobs.length) || (newMode === "week" && newCount < jobs.length)}
@@ -576,6 +584,8 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
                           saved={isSaved(selected.id)}
                           application={applications[selected.id]}
                           {...actions}
+                          similar={similar(selected, results)}
+                          onOpen={openSimilar}
                           onCompany={filters.company === selected.company ? undefined : showCompany}
                           hidden={isHidden(selected.id)}
                         />

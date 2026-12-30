@@ -19,7 +19,7 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 const SESSION = "internstack-auth";
 const BASE = "internstack-sync"; // {uid, email, rows}: what this device and the account both had last
 
-export interface Account {
+interface Account {
   status: "loading" | "out" | "in";
   email: string;
   sync: "syncing" | "saved" | "error";

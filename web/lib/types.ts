@@ -34,9 +34,9 @@ export interface Job {
   cities?: Place[]; // every board the job is on (cities and "global"); empty/missing = just `city`
 }
 
-export const CITIES = ["dresden", "leipzig", "chemnitz", "berlin"] as const;
-export type City = (typeof CITIES)[number];
-export const CITY_LABELS: Record<City, string> = { dresden: "Dresden", leipzig: "Leipzig", chemnitz: "Chemnitz", berlin: "Berlin" };
+const CITIES = ["dresden", "leipzig", "chemnitz", "berlin"] as const;
+type City = (typeof CITIES)[number];
+const CITY_LABELS: Record<City, string> = { dresden: "Dresden", leipzig: "Leipzig", chemnitz: "Chemnitz", berlin: "Berlin" };
 
 /** The boards a student can pick: every job, one per city, global tech companies in Europe and Asia, and remote jobs. */
 export const BOARDS = ["all", ...CITIES, "global", "remote"] as const;

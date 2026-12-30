@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { applyFilters, DEFAULT_FILTERS } from "./filters";
-import { matched, storedSkills, topSkills } from "./match";
+import { matched, nextSkills, similar, storedSkills, topSkills } from "./match";
 import { setPref } from "./prefs";
 import type { Job } from "./types";
 
@@ -31,6 +31,16 @@ describe("best match", () => {
     expect(matched(jobs[3], ["SQL", "Go"])).toEqual(["SQL"]);
     expect(matched(jobs[0], ["SQL"])).toEqual([]); // saved before skills existed
     expect(topSkills(jobs)).toEqual(["SQL", "Java", "Python"]);
+  });
+  it("finds similar jobs at other employers, of the same type", () => {
+    const py = job("py", { company: "A", skills: ["Python"] });
+    const others = [job("same-employer", { company: "A", skills: ["Python"] }), job("thesis", { types: ["thesis"], skills: ["Python"] }), job("fits", { skills: ["Python"] }), job("no-skill", {})];
+    expect(similar(py, [py, ...others]).map((j) => j.id)).toEqual(["fits"]);
+  });
+  it("names the skills to learn next, once enough jobs ask for them", () => {
+    const pool = [1, 2, 3].map((n) => job(`${n}`, { skills: n < 3 ? ["Python", "Docker", "Git"] : ["Python", "Docker"] }));
+    expect(nextSkills([...pool, job("other", { skills: ["Java"] })], ["Python"], [])).toEqual({ skills: [{ name: "Docker", count: 3 }], of: 3 });
+    expect(nextSkills(pool, [], []).skills).toEqual([]);
   });
   it("ignores broken stored values", () => {
     vi.stubGlobal("window", {});

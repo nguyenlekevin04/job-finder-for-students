@@ -27,7 +27,7 @@ export interface VisitRecord {
 }
 
 /** The previous visit: jobs first seen after `seen` are new; `seenAt` is when it was. */
-export interface LastVisit {
+interface LastVisit {
   seen: string;
   seenAt: string;
 }

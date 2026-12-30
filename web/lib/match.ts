@@ -61,3 +61,15 @@ export function recommend(jobs: Job[], saved: Job[], skills: string[], fields: F
     .slice(0, max)
     .map(({ j }) => j);
 }
+
+/** Up to three of these jobs like this one, from other employers: the same type, its skills or fields, its boards. */
+export const similar = (job: Job, jobs: Job[]): Job[] =>
+  recommend(jobs.filter((j) => j.company !== job.company && j.types.some((t) => job.types.includes(t))), [job], [], [], () => false, 3);
+
+/** Skills to learn next: what the open jobs that already want one of the student's skills also ask for most. */
+export function nextSkills(jobs: Job[], skills: string[], fields: Field[]): { skills: { name: string; count: number }[]; of: number } {
+  const pool = jobs.filter((j) => !isExpired(j) && matched(j, skills).length && (!fields.length || j.fields.some((f) => fields.includes(f))));
+  const names = topSkills(pool, Infinity).filter((s) => !skills.includes(s)).slice(0, 3);
+  const all = names.map((name) => ({ name, count: pool.filter((j) => j.skills!.includes(name)).length }));
+  return { skills: all.filter((s) => s.count >= 3), of: pool.length }; // below 3 it says nothing
+}

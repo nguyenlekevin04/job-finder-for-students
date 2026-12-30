@@ -6,7 +6,7 @@ import { useCallback, useSyncExternalStore } from "react";
 // Same external-store pattern as useBookmarks; every storage access is in try/catch.
 const KEY = "dsj:hidden:v1";
 const EVENT = "dsj:hidden";
-export const MAX_HIDDEN = 500; // oldest are dropped first; jobs rarely live that long
+const MAX_HIDDEN = 500; // oldest are dropped first; jobs rarely live that long
 
 type Store = Record<string, string>;
 

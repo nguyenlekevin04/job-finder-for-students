@@ -31,7 +31,7 @@ const chip =
 /** "Find my matches": looking for, field, skills, place, then the alert offer. Not a modal: skip any time. */
 export function Welcome({ filters, home, startAtAlert, allJobs, skills, onSkills, onChange, onClose }: Props) {
   // The answers so far narrow what the next questions offer.
-  const inPlace = (b: Board) => applyFilters(allJobs, { ...filters, city: b, q: "", company: null, since: null, fresh: false }, null);
+  const inPlace = (b: Board) => applyFilters(allJobs, { ...filters, city: b, q: "", company: null, country: null, since: null, fresh: false }, null);
   // Stored skills that aren't among the usual ones keep their chip; fixed on opening, so chips don't move while tapping.
   const [known] = useState(skills);
   const offered = [...new Set([...topSkills(inPlace("all")), ...known])];

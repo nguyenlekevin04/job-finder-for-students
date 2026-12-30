@@ -25,7 +25,7 @@ interface Group {
 }
 
 // Searching any term finds every term of its group. Keep terms lowercase; fold() runs on them.
-export const SYNONYMS: Group[] = [
+const SYNONYMS: Group[] = [
   {
     field: "ai",
     terms: [

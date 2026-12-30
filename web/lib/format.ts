@@ -31,7 +31,7 @@ export function relativeDay(isoDay: string): string {
 }
 
 /** Posted this long ago, a date looks stale even when the job is open; say it's still open instead. */
-export const OLD_POST_DAYS = 60;
+const OLD_POST_DAYS = 60;
 
 /** The age shown in a row: "3 days ago", or for long-running postings "still open". */
 export function ageLabel(job: Job): string {
@@ -90,7 +90,7 @@ const known = (v: number | null | undefined): v is number => typeof v === "numbe
 const wholeFmt = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 const centsFmt = new Intl.NumberFormat("en", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export interface JobTerms {
+interface JobTerms {
   hours?: string; // "20 h/week", "15–20 h/week", "up to 20 h/week", "from 20 h/week"
   pay?: string; // "€15/h", "€15.50/h", "€1,200/month"
   line?: string; // the present parts joined with " · "
