@@ -10,7 +10,7 @@ Results of `/hackerattack` runs (Kevin, `.claude/agents/kevin.md`). Newest first
 
 | # | Severity | Finding | Status |
 |---|---|---|---|
-| 1 | Medium | Email sign-up is open on production (known since attack #1), and signed-in users now have a table to write to | Open, owner step: turn the Email provider off |
+| 1 | Medium | Email sign-up is open on production (known since attack #1), and signed-in users now have a table to write to | Fixed 2026-12-30: Email provider off, only Google on |
 | 2 | Medium | One account could bloat the shared 500 MB database by rewriting its rows | Fixed: account writes stop at 200 MB in total |
 | 3 | Medium | On a shared computer, a note edited after a session ran out moved into the next student's account | Fixed: everything about jobs the first account knew is dropped |
 | 4 | Low | After deleting an account, the next student to sign in got the copy left on the device | Fixed: the deletion asks whether to clear the device |
