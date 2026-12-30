@@ -71,8 +71,10 @@ export function AccountPanel() {
             disabled={busy}
             className="focus-ring hit link-u mt-10 rounded text-[15px] text-muted hover:text-ink"
             onClick={() =>
-              window.confirm("Delete your account and everything stored in it? This can't be undone. Saved jobs stay on this device.") &&
-              run(deleteAccount, "Couldn't delete the account. Check your connection and try again.")
+              window.confirm("Delete your account and everything stored in it? This can't be undone.") &&
+              run(
+                () => deleteAccount(window.confirm("Remove your saved jobs and notes from this device, too? Choose OK if others use it.")),
+                "Couldn't delete the account. Check your connection and try again.")
             }
           >
             Delete my account

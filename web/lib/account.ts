@@ -8,7 +8,7 @@ import { useSyncExternalStore } from "react";
 import { INTERESTS_KEY, rememberInterests, storedInterests } from "./interests";
 import { AUTH_URL, LOGIN_ON } from "./loginOn";
 import { rememberSkills, SKILLS_KEY, storedSkills } from "./match";
-import { canon, ITEM_ID, merge, validJob, type Base, type Items } from "./sync";
+import { canon, ITEM_ID, merge, tooBig, validJob, withoutOther, type Base, type Items } from "./sync";
 import { ALL_FIELDS, type Field, type Job } from "./types";
 import { APPLICATIONS_KEY, cleanApplications, replaceApplications, type Application } from "./useApplications";
 import { BOOKMARKS_KEY, replaceBookmarks } from "./useBookmarks";
@@ -99,13 +99,14 @@ export async function signOut(force = false): Promise<boolean> {
   return true;
 }
 
-/** Deletes the account and everything stored in it. This device keeps its copy. */
-export async function deleteAccount() {
+/** Deletes the account and everything stored in it, and with `here` this device's copy too. */
+export async function deleteAccount(here: boolean) {
   clearTimeout(timer);
   await alone(async () => {
     localStorage.removeItem(BASE); // first: without it, the emptied account never empties this device
     await request("rpc/delete_account", { method: "POST", body: "{}" });
     await (await auth()).signOut({ scope: "local" });
+    if (here) apply({});
   });
 }
 
@@ -166,8 +167,8 @@ function readBase(uid: string, email: string): Base {
   if (!stored) return {};
   if (stored.uid !== uid) {
     // Left by a session that expired. The same person with a new account keeps everything; for anyone else
-    // the other account's things go (they are still in it), and only what was saved since then stays.
-    if (stored.email !== email) apply(Object.fromEntries(Object.entries(readLocal()).filter(([id, v]) => canon(v) !== stored.rows[id])));
+    // the other account's things go (they are still in it), and only jobs saved since then stay.
+    if (stored.email !== email) apply(withoutOther(readLocal(), stored.rows));
     localStorage.removeItem(BASE);
     return {};
   }
@@ -196,18 +197,26 @@ async function syncOnce() {
     // Without this the next sync would delete or undo in the account what didn't fit on the device.
     if (Object.keys(items).some((id) => id.includes(":") && canon(kept[id] ?? null) !== canon(items[id]))) throw new Error("storage full");
   }
-  if (push.length) {
+  const send = push.filter((id) => !tooBig(items[id])); // one giant item must not block the others
+  if (send.length) {
     await request("user_items?on_conflict=user_id,id", {
       method: "POST",
       headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify(push.map((id) => ({ user_id: uid, id, data: items[id] }))),
+      // Half an emoji (a cut-off note) is no valid text for Postgres.
+      body: JSON.stringify(
+        send.map((id) => ({ user_id: uid, id, data: items[id] })),
+        (_, v: unknown) => (typeof v === "string" ? v.replace(/\p{Surrogate}/gu, "") : v),
+      ),
     });
   }
   for (let i = 0; i < remove.length; i += 50) {
     await request(`user_items?id=in.(${remove.slice(i, i + 50).map((id) => encodeURIComponent(`"${id}"`)).join(",")})`, { method: "DELETE" });
   }
   if (!hasSession()) return;
-  localStorage.setItem(BASE, JSON.stringify({ uid, email, rows: Object.fromEntries(Object.entries(items).map(([id, v]) => [id, canon(v)])) }));
+  const left = push.filter((id) => !send.includes(id));
+  const synced = Object.entries(items).flatMap(([id, v]) => (!left.includes(id) ? [[id, canon(v)]] : id in base ? [[id, base[id]]] : []));
+  localStorage.setItem(BASE, JSON.stringify({ uid, email, rows: Object.fromEntries(synced) }));
+  if (left.length) throw new Error("too big for the account");
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;

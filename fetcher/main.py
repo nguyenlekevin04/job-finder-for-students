@@ -269,8 +269,9 @@ def build_jobs(raw: list, status: dict | None = None) -> dict[str, dict]:
             continue
         # One line each, without bidi controls: a company name with line breaks could forge lines in
         # the shared digest text (Kevin, attack #4), and U+202E could flip how a title reads (#6).
-        r.company = one_line(r.company)
-        r.title = one_line(strip_company_prefix(r.title, r.company))
+        # Cut to a sane length: one giant title would be too big for a student's account (#7).
+        r.company = one_line(r.company)[:200]
+        r.title = one_line(strip_company_prefix(r.title, r.company))[:300]
         r.location = one_line(r.location)
         skills = extract_skills(r.company, r.title, r.tags, r.description)
         r.description = r.description[:4000]  # what the classifier and the hours/pay rules are tuned for

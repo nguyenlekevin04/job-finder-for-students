@@ -6,7 +6,8 @@
 // localStorage under "dsj:" keys, which belong to one address. The old address passes them along in
 // the URL hash (never sent to a server); the new one imports them only when the visitor really came
 // from an old address (document.referrer), so a crafted link can't plant data. It never overwrites
-// a key the new address already has, keeps only bookmarks whose links are all https, accepts only
+// a key the new address already has, imports once per old address (or deleted and signed-out jobs would
+// come back), keeps only bookmarks whose links are all https, accepts only
 // "dark"/"light" as the theme, and ignores more than MAX characters.
 // Remove after 2027-03-31, and only then delete the Render site and the old Vercel domain: while this
 // import is live, whoever owned either old name could plant data here (docs/security.md, attack #6).
@@ -27,8 +28,11 @@ if(O.indexOf(location.origin)>=0){
 if(location.hash.indexOf(P)!==0)return;
 var h=location.hash.slice(P.length);
 history.replaceState(null,"",location.pathname+location.search);
-if(!O.some(function(o){return document.referrer.indexOf(o+"/")===0}))return;
+var from=O.filter(function(o){return document.referrer.indexOf(o+"/")===0})[0];
+if(!from)return;
 try{
+  var done=localStorage.getItem("internstack-moved")||"";
+  if(done.indexOf(from)>=0)return;
   var m=JSON.parse(decodeURIComponent(h));
   if(JSON.stringify(m).length>MAX)return;
   if(m.b)m[B]=m.b;if(m.t)m[T]=m.t; // the Render site's older format
@@ -44,5 +48,6 @@ try{
       localStorage.setItem(B,JSON.stringify(cur));
     }else if(localStorage.getItem(k)===null&&(k!==T||v==="dark"||v==="light"))localStorage.setItem(k,v);
   }
+  localStorage.setItem("internstack-moved",done+from+" ");
 }catch(e){}
 })()`;

@@ -2,6 +2,26 @@
 
 Results of `/hackerattack` runs (Kevin, `.claude/agents/kevin.md`). Newest first. Each entry: scope, findings with severity and status, and what held.
 
+## 2026-12-30: attack #7, accounts (before launch)
+
+**Scope:** Google sign-in, `user_items`, `delete_account()`, the sync and the setup steps. The database part was on production with no users; sign-in itself was still switched off.
+
+**Verdict:** nothing critical or high. No access to another student's rows, no session theft, no script through a synced row.
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | Medium | Email sign-up is open on production (known since attack #1), and signed-in users now have a table to write to | Open, owner step: turn the Email provider off |
+| 2 | Medium | One account could bloat the shared 500 MB database by rewriting its rows | Fixed: account writes stop at 200 MB in total |
+| 3 | Medium | On a shared computer, a note edited after a session ran out moved into the next student's account | Fixed: everything about jobs the first account knew is dropped |
+| 4 | Low | After deleting an account, the next student to sign in got the copy left on the device | Fixed: the deletion asks whether to clear the device |
+| 5 | Low | Visiting through an old address brought deleted bookmarks back | Fixed: one import per old address |
+| 6 | Low | One oversized job or half an emoji blocked all syncing | Fixed: title and company are cut, big items are skipped, broken characters dropped |
+| 7 | Info | Broken optional fields in a synced job; incomplete setup steps; the row limit revealed whether an account was full | Fixed |
+
+**Accepted:** jobs a student saves without signing in belong to the browser, so they move into the next account that signs in there (the sign-in page says so).
+
+**Not tested:** the real Google flow, `delete_account()` with a real user, autovacuum on production.
+
 ## 2026-12-03: attack #6, global companies + internstack rename
 
 **Scope:** `git log origin/main..HEAD` on `feat/global-companies`: `web/lib/legacyHost.ts` (forward + `dsj:` import), Workday/Amazon/Infineon/SmartRecruiters global sources, `fetcher/regions.py`, `global`/`all` boards, company chips, `subscribe_push` boards, CSP after the rename. Local build + a Node harness of the exact `moveScript`; production only read with GET.

@@ -197,12 +197,14 @@ There is no staging environment (production only since 2026-11-17). Vercel still
 Sign-in exists only where `NEXT_PUBLIC_AUTH_URL` (the Supabase project's address) is set at build time. Everything works without an account.
 
 - **Sign-in:** Supabase Auth with Google, PKCE flow, back to `/account/`. No passwords and no emails of our own.
-- **Data:** `user_items`, one row per saved job, application, the skills and the interests. Row level security limits every request to the caller's own rows; `anon` has no access. A trigger caps an account at 600 rows of 16 KB.
+- **Data:** `user_items`, one row per saved job, application, the skills and the interests. Row level security limits every request to the caller's own rows; `anon` has no access. A trigger caps an account at 600 rows of 16 KB and stops all account writes once the table reaches 200 MB, so the job list keeps its space.
 - **Sync:** the pages keep reading localStorage. `lib/sync.ts` merges device, account and the last common version, so deletions travel too and conflicting notes are joined, never dropped.
 - **Leaving:** signing out clears the data from the device; `delete_account()` removes the user and, by cascade, every row.
 
 Setup, once, by the owner:
 
-1. Google Cloud: OAuth client of type "Web application" with the redirect address `https://<project>.supabase.co/auth/v1/callback`; publish the consent screen.
-2. Supabase, Authentication: enable Google with that client's id and secret; turn the Email provider off; set the site URL to `https://internstack.vercel.app` and allow only `https://internstack.vercel.app/account/` as a redirect address.
-3. Vercel, Production: `NEXT_PUBLIC_AUTH_URL` = the Supabase address, then redeploy.
+1. Supabase, Authentication, first: turn the Email provider **off**. Keep phone, anonymous sign-ins, manual linking and "Skip nonce checks" off too.
+2. Google Cloud: OAuth client of type "Web application" with the redirect address `https://<project>.supabase.co/auth/v1/callback`, only the default scopes (email, profile); publish the consent screen.
+3. Supabase: enable Google with that client's id and secret (the secret goes nowhere else: not to Vercel, not into the repo). Leave new sign-ups allowed. Set the site URL to `https://internstack.vercel.app` and allow only `https://internstack.vercel.app/account/` as a redirect address.
+4. Check `<project>/auth/v1/settings`: only `google` may be true.
+5. Vercel, **Production only**: `NEXT_PUBLIC_AUTH_URL` = the Supabase address, then redeploy. Sign in once, save a job, delete the account.

@@ -926,7 +926,7 @@ test("deleting the account empties it and keeps this device's copy", async ({ pa
   await openBoard(page);
   await page.locator("#row-e2e-ml-werkstudent").getByRole("button", { name: /^Save / }).click();
   await signIn(page);
-  page.on("dialog", (d) => d.accept());
+  page.on("dialog", (d) => (d.message().startsWith("Delete") ? d.accept() : d.dismiss())); // keep this device's copy
   await page.getByRole("button", { name: "Delete my account" }).click();
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
   expect(rows.size).toBe(0);

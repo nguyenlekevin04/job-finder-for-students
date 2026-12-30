@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canon, ITEM_ID, merge, validJob } from "./sync";
+import { canon, ITEM_ID, merge, validJob, withoutOther } from "./sync";
 import { ownJob } from "./tracker";
 
 const app = (note: string, date = "2027-01-01", status = "applied") => ({ status, date, note });
@@ -23,6 +23,10 @@ describe("account sync", () => {
     expect(merge({ "app:a": canon(app("")) }, {}, { "app:a": app("x") }).items).toEqual({ "app:a": app("x") });
     expect(merge({}, { skills: ["SQL"] }, { skills: ["Python"] }).items).toEqual({ skills: ["SQL", "Python"] });
   });
+  it("leaves nothing of another student's account behind, not even an edited note", () => {
+    const local = { "job:a": 1, "app:a": app("private, never synced"), "job:new": 1, skills: ["SQL"] };
+    expect(withoutOther(local, { "job:a": "1", skills: '["Python"]' })).toEqual({ "job:new": 1 });
+  });
   it("sees the same object in another key order as unchanged", () => {
     expect(merge({}, { "job:a": { x: 1, y: { b: 1, a: 2 } } }, { "job:a": { y: { a: 2, b: 1 }, x: 1 } }).push).toEqual([]);
   });
@@ -30,6 +34,8 @@ describe("account sync", () => {
     const job = ownJob("Intern", "ACME", new URL("https://acme.com/1"), "1", "2027-01-01");
     expect(validJob(job, job.id)).toBe(true);
     expect(validJob({ ...job, links: [{ source: "x", url: "javascript:alert(1)" }] }, job.id)).toBe(false);
+    for (const bad of [{ deadline: "zzz" }, { postedAt: 5 }, { payAmount: {} }, { links: [{ source: "x", url: ["https://a"] }] }])
+      expect(validJob({ ...job, ...bad }, job.id)).toBe(false);
     expect(validJob(job, "other")).toBe(false);
     expect(ITEM_ID.test("job:own-1")).toBe(true);
     expect(ITEM_ID.test("other")).toBe(false);

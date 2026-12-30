@@ -163,10 +163,13 @@ create policy "Own items only" on public.user_items
   for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
--- At most 600 rows per account, so one account can't fill the free database.
+-- At most 600 rows per account, and a ceiling for the whole table (dead versions of rewritten rows
+-- included): accounts can never fill the free 500 MB database and stop the daily job fetch.
 create or replace function public.limit_user_items() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
+  if new.user_id is distinct from (select auth.uid()) then raise exception 'not yours'; end if; -- says nothing about other accounts
+  if pg_total_relation_size('public.user_items') > 200 * 1024 * 1024 then raise exception 'accounts are full'; end if;
   perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0)); -- no way around it with parallel requests
   -- An upsert of an existing row passes here too, so only a really new row counts.
   if not exists (select 1 from public.user_items where user_id = new.user_id and id = new.id)
@@ -177,7 +180,7 @@ begin
 end $$;
 revoke all on function public.limit_user_items() from public, anon, authenticated;
 drop trigger if exists limit_user_items on public.user_items;
-create trigger limit_user_items before insert on public.user_items
+create trigger limit_user_items before insert or update on public.user_items
   for each row execute function public.limit_user_items();
 
 -- "Delete my account": removes the caller's sign-in, and with it every row above (cascade).
