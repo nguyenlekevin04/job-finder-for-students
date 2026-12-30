@@ -850,8 +850,8 @@ test("after Apply the board asks whether to track the application", async ({ pag
 });
 
 /** Stands in for Supabase: Google says yes at once, and all contexts given the same `rows` share one account. */
-async function fakeAccount(context: BrowserContext, rows: Map<string, unknown>) {
-  const user = { id: "00000000-0000-0000-0000-000000000001", email: "student@example.com", aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2027-01-01" };
+async function fakeAccount(context: BrowserContext, rows: Map<string, unknown>, n = 1) {
+  const user = { id: `00000000-0000-0000-0000-00000000000${n}`, email: n === 1 ? "student@example.com" : `student${n}@example.com`, aud: "authenticated", app_metadata: {}, user_metadata: {}, created_at: "2027-01-01" };
   const b64 = (o: object) => Buffer.from(JSON.stringify(o)).toString("base64url");
   const exp = Math.floor(Date.now() / 1000) + 3600;
   const token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: user.id, exp })}.${b64({ s: 1 })}`;
@@ -878,10 +878,10 @@ async function fakeAccount(context: BrowserContext, rows: Map<string, unknown>) 
   });
 }
 
-async function signIn(page: Page) {
+async function signIn(page: Page, email = "student@example.com") {
   await page.goto("/account/");
   await page.getByRole("button", { name: "Continue with Google" }).click();
-  await expect(page.getByText("student@example.com")).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
   await expect(page.getByText("up to date on all your devices")).toBeVisible();
   expect(new URL(page.url()).search).toBe(""); // the sign-in code doesn't stay in the address
 }
@@ -933,4 +933,48 @@ test("deleting the account empties it and keeps this device's copy", async ({ pa
   await page.goto("/saved/");
   await expect(page.locator("#row-e2e-ml-werkstudent")).toBeVisible();
   await expect(page.getByTestId("recommended")).toBeVisible(); // skills came from the account, jobs that ask for them follow
+});
+
+test("another student on the same device never gets the first one's jobs, only what was saved since", async ({ page, context }) => {
+  const [first, second] = [new Map<string, unknown>(), new Map<string, unknown>()];
+  const save = async (id: string) => {
+    await openBoard(page, "/all/");
+    await page.locator(`#row-${id}`).getByRole("button", { name: /^Save / }).click();
+  };
+  await fakeAccount(context, first);
+  await save("e2e-ml-werkstudent");
+  await signIn(page);
+  await page.evaluate(() => localStorage.removeItem("internstack-auth")); // the session ran out
+  await save("e2e-remote-backend");
+
+  await context.unrouteAll();
+  await fakeAccount(context, second, 2);
+  await signIn(page, "student2@example.com");
+  expect([...second.keys()]).toEqual(["job:e2e-remote-backend"]);
+  expect([...first.keys()]).toEqual(["job:e2e-ml-werkstudent"]);
+});
+
+test("changes that can't reach the account are never lost by signing out", async ({ page, context }) => {
+  await fakeAccount(context, new Map());
+  await openBoard(page);
+  await signIn(page);
+  await context.route("https://auth.e2e.test/rest/**", (r) => r.abort());
+  await page.goto("/");
+  await page.locator("#row-e2e-ml-werkstudent").getByRole("button", { name: /^Save / }).click();
+  await page.goto("/account/");
+  await expect(page.getByText("aren’t in your account yet")).toBeVisible();
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.goto("/saved/");
+  await expect(page.locator("#row-e2e-ml-werkstudent")).toBeVisible();
+});
+
+test("interests and skills from another device show on the open board", async ({ page, context }) => {
+  await fakeAccount(context, new Map<string, unknown>([["interests", ["software"]], ["skills", ["Python"]]]));
+  await openBoard(page);
+  await signIn(page);
+  await page.evaluate(() => ["dsj:skills:v1", "dsj:interests:v1", "internstack-sync"].forEach((k) => localStorage.removeItem(k)));
+  await openBoard(page);
+  await expect(page.getByTestId("my-matches")).toHaveText("For you: Python");
+  await expectOn(page, "Software");
 });

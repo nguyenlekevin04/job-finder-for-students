@@ -1,4 +1,4 @@
-// The interests (fields) a student picked, so their board opens with them next time. Kept in this browser only.
+// The interests (fields) a student picked, so their board opens with them next time. Kept in this browser, and in their account if they sign in.
 import type { Filters } from "./filters";
 import { getPref, setPref } from "./prefs";
 import { ALL_FIELDS, type Field } from "./types";

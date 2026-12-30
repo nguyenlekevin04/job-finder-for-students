@@ -1,4 +1,4 @@
-// "Best match": ranks jobs by what the student said they can do. Runs in the browser; the skills never leave it.
+// "Best match": ranks jobs by what the student said they can do. Runs in the browser; the skills leave it only for the student's own account (lib/account.ts).
 import { getPref, setPref } from "./prefs";
 import { inCity, isExpired, jobCities, jobDate } from "./filters";
 import type { Field, Job } from "./types";

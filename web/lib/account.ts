@@ -17,7 +17,7 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
 
 // Not "dsj:": lib/legacyHost.ts carries those keys between addresses, and a sign-in must never travel.
 const SESSION = "internstack-auth";
-const BASE = "internstack-sync"; // {uid, rows}: what this device and the account both had last
+const BASE = "internstack-sync"; // {uid, email, rows}: what this device and the account both had last
 
 export interface Account {
   status: "loading" | "out" | "in";
@@ -64,9 +64,11 @@ export function startAccount(page: boolean) {
   void auth().then((a) => {
     a.onAuthStateChange((event, session) => {
       if (session) {
+        const behind = account.status !== "in" || account.sync !== "saved";
         set({ status: "in", email: session.user.email ?? "" });
-        if (event !== "TOKEN_REFRESHED") schedule(0); // not in here: the client is locked during this call
-      } else if (event === "SIGNED_OUT" || event === "INITIAL_SESSION") set({ status: "out", email: "" });
+        if (event !== "TOKEN_REFRESHED" || behind) schedule(0); // not in here: the client is locked during this call
+      } else if (event === "INITIAL_SESSION" && hasSession()) set({ status: "in", email: storedBase()?.email ?? "", sync: "error" }); // offline
+      else if (event === "SIGNED_OUT" || event === "INITIAL_SESSION") set({ status: "out", email: "" });
     });
   });
   for (const e of ["dsj:bookmarks", "dsj:applications", "dsj:profile"]) window.addEventListener(e, () => !applying && schedule(1500));
@@ -89,20 +91,26 @@ export async function signIn() {
 export async function signOut(force = false): Promise<boolean> {
   clearTimeout(timer);
   if (!force && !(await syncNow())) return false;
-  await (await auth()).signOut({ scope: "local" });
-  localStorage.removeItem(BASE); // first: without it, an empty device never reads as "deleted everything"
-  apply({});
+  await alone(async () => {
+    await (await auth()).signOut({ scope: "local" });
+    localStorage.removeItem(BASE); // first: without it, an empty device never reads as "deleted everything"
+    apply({});
+  });
   return true;
 }
 
 /** Deletes the account and everything stored in it. This device keeps its copy. */
 export async function deleteAccount() {
   clearTimeout(timer);
-  await running;
-  await request("rpc/delete_account", { method: "POST", body: "{}" });
-  await (await auth()).signOut({ scope: "local" });
-  localStorage.removeItem(BASE);
+  await alone(async () => {
+    localStorage.removeItem(BASE); // first: without it, the emptied account never empties this device
+    await request("rpc/delete_account", { method: "POST", body: "{}" });
+    await (await auth()).signOut({ scope: "local" });
+  });
 }
+
+/** One sync, sign-out or deletion at a time across all tabs. */
+const alone = <T,>(work: () => Promise<T>): Promise<T> => (navigator.locks ? navigator.locks.request("internstack-sync", work) as Promise<T> : work());
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
   const { data } = await (await auth()).getSession();
@@ -129,11 +137,11 @@ function readLocal(): Items {
 
 const valid = (items: Items): Items =>
   Object.fromEntries(
-    Object.entries(items).filter(([id, v]) => {
-      if (!ITEM_ID.test(id)) return false;
-      if (id.startsWith("job:")) return validJob(v, id.slice(4));
-      if (id.startsWith("app:")) return "x" in cleanApplications({ x: v });
-      return Array.isArray(v) && v.every((s) => typeof s === "string");
+    Object.entries(items).flatMap(([id, v]): [string, unknown][] => {
+      if (!ITEM_ID.test(id)) return [];
+      if (id.startsWith("app:")) return Object.values(cleanApplications({ x: v })).map((app) => [id, app]);
+      const ok = id.startsWith("job:") ? validJob(v, id.slice(4)) : Array.isArray(v) && v.every((s) => typeof s === "string");
+      return ok ? [[id, v]] : [];
     }),
   );
 
@@ -141,19 +149,26 @@ let applying = false;
 function apply(items: Items) {
   const part = <T,>(prefix: string) =>
     Object.fromEntries(Object.entries(items).flatMap(([id, v]) => (id.startsWith(prefix) ? [[id.slice(4), v as T]] : [])));
+  const before = storedInterests();
   applying = true;
   replaceBookmarks(part<Job>("job:")); // before the applications: notes of an own job without its job are cleaned up
   replaceApplications(part<Application>("app:"));
   rememberSkills((items.skills as string[]) ?? []);
   rememberInterests(((items.interests as Field[]) ?? []).filter((f) => ALL_FIELDS.includes(f)));
   applying = false;
+  window.dispatchEvent(new CustomEvent("dsj:synced", { detail: before })); // the open board shows the new skills and interests
 }
 
-function readBase(uid: string): Base {
-  const stored = JSON.parse(localStorage.getItem(BASE) ?? "null") as { uid: string; rows: Base } | null;
+const storedBase = () => JSON.parse(localStorage.getItem(BASE) ?? "null") as { uid: string; email: string; rows: Base } | null;
+
+function readBase(uid: string, email: string): Base {
+  const stored = storedBase();
   if (!stored) return {};
   if (stored.uid !== uid) {
-    apply({}); // another account's data, left by a session that expired: never mix the two
+    // Left by a session that expired. The same person with a new account keeps everything; for anyone else
+    // the other account's things go (they are still in it), and only what was saved since then stays.
+    if (stored.email !== email) apply(Object.fromEntries(Object.entries(readLocal()).filter(([id, v]) => canon(v) !== stored.rows[id])));
+    localStorage.removeItem(BASE);
     return {};
   }
   // A store that is gone altogether (not just empty) was cleared, not emptied by the student.
@@ -165,17 +180,21 @@ function readBase(uid: string): Base {
 // shortcut: a change made on two devices within the same second can overwrite one of them; add row versions if it ever matters
 async function syncOnce() {
   const { data } = await (await auth()).getSession();
-  if (!data.session) return;
-  const uid = data.session.user.id;
+  if (!data.session) {
+    if (hasSession()) throw new Error("offline"); // the sign-in couldn't be renewed right now
+    return;
+  }
+  const { id: uid, email = "" } = data.session.user;
   const rows = (await (await request("user_items?select=id,data")).json()) as { id: string; data: unknown }[];
   if (!hasSession()) return; // signed out in another tab meanwhile
-  const base = readBase(uid);
+  const base = readBase(uid, email);
   const local = readLocal();
   const { items, push, remove } = merge(base, local, valid(Object.fromEntries(rows.map((r) => [r.id, r.data]))));
   if (canon(items) !== canon(local)) {
     apply(items);
     const kept = readLocal();
-    if (Object.keys(items).some((id) => !(id in kept))) throw new Error("storage full"); // else the next sync would delete them
+    // Without this the next sync would delete or undo in the account what didn't fit on the device.
+    if (Object.keys(items).some((id) => id.includes(":") && canon(kept[id] ?? null) !== canon(items[id]))) throw new Error("storage full");
   }
   if (push.length) {
     await request("user_items?on_conflict=user_id,id", {
@@ -188,7 +207,7 @@ async function syncOnce() {
     await request(`user_items?id=in.(${remove.slice(i, i + 50).map((id) => encodeURIComponent(`"${id}"`)).join(",")})`, { method: "DELETE" });
   }
   if (!hasSession()) return;
-  localStorage.setItem(BASE, JSON.stringify({ uid, rows: Object.fromEntries(Object.entries(items).map(([id, v]) => [id, canon(v)])) }));
+  localStorage.setItem(BASE, JSON.stringify({ uid, email, rows: Object.fromEntries(Object.entries(items).map(([id, v]) => [id, canon(v)])) }));
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -204,7 +223,7 @@ function schedule(ms: number) {
 export async function syncNow(): Promise<boolean> {
   while (running) await running;
   set({ sync: "syncing" });
-  running = syncOnce().then(
+  running = alone(syncOnce).then(
     () => true,
     () => false,
   );
