@@ -5,13 +5,13 @@ import { track } from "@/lib/analytics";
 import { jobDate } from "@/lib/filters";
 import { feedbackHref } from "@/lib/legal";
 import { deadlineIcs } from "@/lib/ics";
-import { isGermanPosting, translateUrl } from "@/lib/share";
+import { isGermanPosting, translateUrl, useNativeShare } from "@/lib/share";
 import { matched } from "@/lib/match";
 import { ageLabel, applyLabel, daysUntil, formatDate, isNew, jobTerms, relativeDay } from "@/lib/format";
 import { BOARD_LABELS, FIELD_LABELS, GERMAN_LABELS, TYPE_LABELS, type Job } from "@/lib/types";
 import { isOwn } from "@/lib/tracker";
 import { STATUS_LABELS, useApplications, type Application } from "@/lib/useApplications";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRightIcon, StarIcon } from "./Icons";
 import { Tracker } from "./Tracker";
 
@@ -24,6 +24,8 @@ interface DetailProps {
   onCompany?: (company: string) => void; // "All jobs at …", on the board only
   onHide?: (id: string) => void; // "Not for me", on the board only
   skills?: string[]; // the student's own, to point out the ones this job asks for
+  similar?: Job[]; // on the board: other employers' jobs like this one
+  onOpen?: (id: string) => void; // opens one of them
   hidden?: boolean; // shown while "show hidden" is on: offers "Show again" instead
 }
 
@@ -130,7 +132,7 @@ export function JobRow({ open, onToggle, showNew = true, newSince, pane, quickSa
 }
 
 /** Everything about one job: under its row on phones and the Saved page, beside the list on wide screens. */
-export function JobDetail({ job, closed, saved, onToggleSave, application, onCompany, onHide, hidden, skills = [] }: DetailProps) {
+export function JobDetail({ job, closed, saved, onToggleSave, application, onCompany, onHide, hidden, similar = [], onOpen, skills = [] }: DetailProps) {
   const primary = job.links[0];
   const deadlineDays = job.deadline ? daysUntil(job.deadline) : null;
   const terms = jobTerms(job);
@@ -291,6 +293,29 @@ export function JobDetail({ job, closed, saved, onToggleSave, application, onCom
         </p>
       )}
       {saved && <Tracker id={job.id} />}
+      {similar.length > 0 && (
+        <section aria-label="Similar jobs" className="mt-7 border-t border-line pt-4">
+          <h3 className="text-[15px] font-semibold">Similar jobs</h3>
+          <ul className="mt-2 space-y-2.5">
+            {similar.map((j) => (
+              <li key={j.id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    track("similar_job");
+                    onOpen?.(j.id);
+                  }}
+                  className="focus-ring group block w-full rounded text-left text-sm text-muted"
+                >
+                  <span className="block text-[15px] font-semibold text-ink decoration-orange decoration-2 underline-offset-4 group-hover:underline">{j.title}</span>
+                  {j.company}
+                  {jobPlace(j) && ` · ${jobPlace(j)}`}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -313,17 +338,13 @@ export function JobRowSkeleton() {
   );
 }
 
-const noSubscribe = () => () => {};
-// Native share sheet only on touch devices; desktop share dialogs are clumsy, a copied link is better there.
-const canNativeShare = () => typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
-
 /** Link to one job on the board: only ?job=, no filters, no tracking. */
 function jobUrl(id: string): string {
   return `${location.origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/?job=${encodeURIComponent(id)}`;
 }
 
 function ShareButton({ job }: { job: Job }) {
-  const native = useSyncExternalStore(noSubscribe, canNativeShare, () => false);
+  const native = useNativeShare();
   // label: the short text on the button; status: the full message for screen readers.
   const [message, setMessage] = useState<{ label: string; status: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);

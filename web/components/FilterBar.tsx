@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { b2IsEnough, HOURS_LIMIT, withinHours, type Filters, type Sort } from "@/lib/filters";
+import { b2IsEnough, HOURS_LIMIT, jobCountries, withinHours, type Filters, type Sort } from "@/lib/filters";
 import { ALL_FIELDS, ALL_TYPES, FIELD_LABELS, TYPE_LABELS, type Job } from "@/lib/types";
 
 interface Props {
@@ -115,10 +115,21 @@ export function FilterBar({ filters, jobs, matches, shown, onChange, onCompany, 
                   </Chip>
                 )}
               </Group>
-              <Companies
-                jobs={matches({ company: null })}
+              {(filters.country || filters.city === "global" || filters.city === "all") && (
+                <Pick
+                  label="Country"
+                  all="All countries"
+                  values={matches({ country: null }).flatMap(jobCountries)}
+                  current={filters.country}
+                  onPick={(country) => onChange({ country })}
+                />
+              )}
+              <Pick
+                label="Company"
+                all="All companies"
+                values={matches({ company: null }).map((j) => j.company)}
                 current={filters.company}
-                onPick={onCompany} // stays open: on Windows every arrow key in a select is already a choice
+                onPick={onCompany}
               />
               <p className="text-xs text-muted">
                 Your interests are remembered on this device. International student?{" "}
@@ -157,23 +168,24 @@ function Chip({ on, none, onClick, children }: { on: boolean; none: boolean; onC
   );
 }
 
-function Companies({ jobs, current, onPick }: { jobs: Job[]; current: string | null; onPick: (company: string | null) => void }) {
+/** A menu of the values these jobs have, largest first. The panel stays open: on Windows every arrow key in a select is already a choice. */
+function Pick({ label, all, values, current, onPick }: { label: string; all: string; values: string[]; current: string | null; onPick: (value: string | null) => void }) {
   const counts = new Map<string, number>(current ? [[current, 0]] : []);
-  for (const j of jobs) counts.set(j.company, (counts.get(j.company) ?? 0) + 1);
+  for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1);
   return (
     <label className="block">
-      <span className="mb-2 block text-[13px] font-medium text-muted">Company</span>
+      <span className="mb-2 block text-[13px] font-medium text-muted">{label}</span>
       <select
         value={current ?? ""}
         onChange={(e) => onPick(e.target.value || null)}
         className="focus-ring h-11 w-full cursor-pointer rounded-[10px] border-[1.5px] border-line bg-canvas px-3 text-base"
       >
-        <option value="">All companies</option>
+        <option value="">{all}</option>
         {[...counts]
           .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-          .map(([company, n]) => (
-            <option key={company} value={company}>
-              {company} ({n})
+          .map(([value, n]) => (
+            <option key={value} value={value}>
+              {value} ({n})
             </option>
           ))}
       </select>

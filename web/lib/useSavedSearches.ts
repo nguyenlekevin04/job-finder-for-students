@@ -8,9 +8,9 @@ import { BOARD_LABELS, FIELD_LABELS, TYPE_LABELS } from "./types";
 // the newest firstSeen it showed when last opened, so the Saved page can say "3 new".
 const KEY = "dsj:searches:v1";
 const EVENT = "dsj:searches";
-export const MAX_SEARCHES = 10;
+const MAX_SEARCHES = 10;
 
-export interface SavedSearch {
+interface SavedSearch {
   qs: string; // the filters as a query string, without the open job
   seen: string | null; // newest firstSeen among its matches when last opened ("YYYY-MM-DD")
 }
@@ -75,6 +75,7 @@ export function searchLabel(qs: string): string {
     f.hours && "Up to 20 h/week",
     f.fresh && "This week",
     f.q.trim() && `“${f.q.trim()}”`,
+    f.country,
     f.company && `at ${f.company}`,
   ].filter(Boolean) as string[];
   return parts.join(" · ") || "All jobs";

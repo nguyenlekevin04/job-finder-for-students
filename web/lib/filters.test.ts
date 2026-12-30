@@ -7,6 +7,7 @@ import {
   DEFAULT_FILTERS,
   filtersFromParams,
   isExpired,
+  jobCountries,
   filtersToParams,
   makeIndex,
   type Filters,
@@ -36,6 +37,20 @@ function job(over: Partial<Job>): Job {
 
 const f = (over: Partial<Filters> = {}): Filters => ({ ...DEFAULT_FILTERS, ...over });
 
+describe("countries", () => {
+  it("reads them from the places, never from a shortened rest", () => {
+    expect(jobCountries(job({ cities: ["global"], location: "Zurich, Switzerland · Singapore · Basel, Switzerland · +2 more" }))).toEqual(["Switzerland", "Singapore"]);
+    expect(jobCountries(job({ cities: ["dresden", "global"], location: "Dresden, Germany · Hanoi, Vietnam" }))).toEqual(["Germany", "Vietnam"]);
+    expect(jobCountries(job({ cities: ["dresden", "global"], location: "Dresden · Singapore" }))).toEqual(["Germany", "Singapore"]);
+    expect(jobCountries(job({}))).toEqual(["Germany"]);
+    expect(jobCountries(job({ remote: true, location: "Remote" }))).toEqual([]);
+  });
+  it("filters by one", () => {
+    const jobs = [job({ id: "a", cities: ["global"], location: "Taipei, Taiwan" }), job({ id: "b" })];
+    expect(applyFilters(jobs, f({ city: "all", country: "Taiwan" }), null).map((j) => j.id)).toEqual(["a"]);
+  });
+});
+
 describe("URL <-> filters", () => {
   it("leaves the URL empty for the default view", () => {
     expect(filtersToParams(DEFAULT_FILTERS).toString()).toBe("");
@@ -53,11 +68,12 @@ describe("URL <-> filters", () => {
       since: "2026-10-27",
       sort: "company",
       company: "Deloitte",
+      country: "South Korea",
       job: "abc123",
     });
     const qs = filtersToParams(all).toString();
     expect(qs).toBe(
-      "q=python&type=thesis%2Cinternship&field=ai&en=1&new=1&hours=20&since=2026-10-27&sort=company&company=Deloitte&job=abc123",
+      "q=python&type=thesis%2Cinternship&field=ai&en=1&new=1&hours=20&since=2026-10-27&sort=company&company=Deloitte&country=South+Korea&job=abc123",
     );
     expect(filtersFromParams(new URLSearchParams(qs))).toEqual(all);
   });

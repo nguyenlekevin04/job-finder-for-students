@@ -7,7 +7,7 @@ import { currentState, disableAlerts, enableAlerts, needsInstall, pushAvailable,
 import { BOARD_LABELS, FIELD_LABELS, TYPE_LABELS } from "@/lib/types";
 
 /** What an alert covers: the board, types and fields (not the search text or other options). */
-export function alertLabel(f: Filters): string {
+function alertLabel(f: Filters): string {
   return [BOARD_LABELS[f.city], ...f.types.map((t) => TYPE_LABELS[t]), ...f.fields.map((x) => FIELD_LABELS[x])].join(" · ");
 }
 

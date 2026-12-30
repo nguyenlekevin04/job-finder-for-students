@@ -12,7 +12,7 @@ import type { Job } from "@/lib/types";
 import { useAccount } from "@/lib/account";
 import { storedInterests } from "@/lib/interests";
 import { LOGIN_ON } from "@/lib/loginOn";
-import { recommend, storedSkills } from "@/lib/match";
+import { nextSkills, recommend, storedSkills } from "@/lib/match";
 import { useHidden } from "@/lib/useHidden";
 import { AddJob } from "./AddJob";
 import { JobRow } from "./JobRow";
@@ -85,6 +85,8 @@ export function SavedJobs() {
   const skills = storedSkills();
   const tips =
     state.status === "ready" ? recommend(state.data.jobs, Object.values(saved), skills, storedInterests(), (id) => id in saved || id in removed || id in applications || isHidden(id)) : [];
+
+  const learn = state.status === "ready" ? nextSkills(state.data.jobs, skills, storedInterests()) : null;
 
   const toggleSave = (job: Job) => {
     const wasSaved = job.id in saved;
@@ -281,6 +283,23 @@ export function SavedJobs() {
               />
             ))}
           </ol>
+        </section>
+      )}
+
+      {!!learn?.skills.length && (
+        <section aria-labelledby="learn-title" className="mt-14" data-testid="learn">
+          <h2 id="learn-title" className="text-xl font-semibold tracking-[-0.03em]">
+            Worth learning next
+          </h2>
+          <p className="mt-1 text-[15px] text-muted">What the {learn.of} open jobs that want your skills also ask for.</p>
+          <ul className="mt-3 flex flex-wrap gap-x-7 gap-y-2 text-[15px]">
+            {learn.skills.map((s) => (
+              <li key={s.name}>
+                <b className="font-semibold">{s.name}</b>{" "}
+                <span className="text-muted tabular-nums">in {s.count}</span>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

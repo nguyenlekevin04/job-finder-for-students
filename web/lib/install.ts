@@ -30,12 +30,12 @@ function subscribe(l: () => void) {
 }
 
 /** Running as an installed app already. */
-export function isInstalled(): boolean {
+function isInstalled(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
-export function isIos(): boolean {
+function isIos(): boolean {
   return typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent);
 }
 

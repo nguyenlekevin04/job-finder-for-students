@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import type { Filters } from "@/lib/filters";
-import { digestJobs, digestText } from "@/lib/share";
+import { digestJobs, digestText, useNativeShare } from "@/lib/share";
 import type { Job } from "@/lib/types";
-
-const noSubscribe = () => () => {};
-// Native share sheet only on touch devices (straight into WhatsApp); elsewhere copy the text.
-const canNativeShare = () => typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches;
 
 /** "Share this week's jobs": the new jobs on this board and filters as text for a course group. */
 export function DigestButton({ jobs, filters }: { jobs: Job[]; filters: Filters }) {
-  const native = useSyncExternalStore(noSubscribe, canNativeShare, () => false);
+  const native = useNativeShare();
   const [status, setStatus] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);

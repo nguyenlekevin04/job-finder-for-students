@@ -19,6 +19,7 @@ export interface Filters {
   since: string | null; // "YYYY-MM-DD": only jobs first seen after this day ("new since your last visit")
   sort: Sort;
   company: string | null; // only this employer's jobs (exact name, from "All jobs at …")
+  country: string | null; // only jobs with a place in this country, as the global board names it
   job: string | null; // the expanded job; not a filter, but shared through the URL
 }
 
@@ -36,6 +37,7 @@ export const DEFAULT_FILTERS: Filters = {
   since: null,
   sort: "match",
   company: null,
+  country: null,
   job: null,
 };
 
@@ -86,6 +88,7 @@ export function filtersFromParams(p: URLSearchParams, home: Board = "dresden"): 
     since: day(p.get("since")),
     sort: SORTS.find((s) => s === p.get("sort")) ?? "match",
     company: p.get("company")?.trim().slice(0, 200) || null,
+    country: p.get("country")?.trim().slice(0, 60) || null,
     job: p.get("job") || null,
   };
 }
@@ -104,6 +107,7 @@ export function filtersToParams(f: Filters, home: Board = "dresden"): URLSearchP
   if (f.since) p.set("since", f.since);
   if (f.sort !== "match") p.set("sort", f.sort);
   if (f.company) p.set("company", f.company);
+  if (f.country) p.set("country", f.country);
   if (f.job) p.set("job", f.job);
   return p;
 }
@@ -117,7 +121,8 @@ export function activeFilterCount(f: Filters): number {
     (f.fresh ? 1 : 0) +
     (f.hours ? 1 : 0) +
     (f.since ? 1 : 0) +
-    (f.company ? 1 : 0)
+    (f.company ? 1 : 0) +
+    (f.country ? 1 : 0)
   );
 }
 
@@ -128,6 +133,16 @@ export function jobDate(job: Job): string {
 /** The boards of a non-remote job: every city it names, and "global" (data saved before `cities` has only `city`). */
 export function jobCities(job: Job): Place[] {
   return job.cities?.length ? job.cities : [(job.city || "dresden") as Place];
+}
+
+const cityNames = Object.values(BOARD_LABELS); // our own cities' feeds say "Dresden", without the country
+
+/** The countries a job names: "Zurich, Switzerland · Singapore · +2 more" → Switzerland, Singapore. City boards are in Germany. */
+export function jobCountries(job: Job): string[] {
+  const places = jobCities(job);
+  const named = places.includes("global") ? job.location.split(" · ").filter((p) => !p.startsWith("+") && !cityNames.includes(p)).map((p) => p.split(", ").pop()!) : [];
+  const german = !job.remote && places.some((p) => p !== "global");
+  return [...new Set(german ? ["Germany", ...named] : named)];
 }
 
 /** On this board: a job open in this city or at a global company (also when it names others), on "remote" only remote jobs, on "all" every job. */
@@ -162,7 +177,8 @@ export function applyFilters(jobs: Job[], f: Filters, index: SearchIndex | null,
       (!f.fresh || isNew(j.firstSeen)) &&
       (!f.hours || withinHours(j)) &&
       (!f.since || j.firstSeen > f.since) &&
-      (!f.company || j.company === f.company)
+      (!f.company || j.company === f.company) &&
+      (!f.country || jobCountries(j).includes(f.country))
   );
   // With a search, jobs whose title or company matches come first; the chosen sort applies within.
   const top = q && index ? titleMatches(result, q, index) : null;

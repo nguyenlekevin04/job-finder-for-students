@@ -13,8 +13,8 @@
 // import is live, whoever owned either old name could plant data here (docs/security.md, attack #6).
 
 export const NEW_ORIGIN = "https://internstack.vercel.app";
-export const OLD_ORIGINS = ["https://dresden-student-jobs.onrender.com", "https://dresden-jobs.vercel.app"];
-export const MAX = 200_000; // characters of carried data, before URL encoding
+const OLD_ORIGINS = ["https://dresden-student-jobs.onrender.com", "https://dresden-jobs.vercel.app"];
+const MAX = 200_000; // characters of carried data, before URL encoding
 
 export const moveScript = `(function(){
 var O=${JSON.stringify(OLD_ORIGINS)},P="#dsj-move=",B="dsj:bookmarks:v1",T="dsj:theme",MAX=${MAX};
