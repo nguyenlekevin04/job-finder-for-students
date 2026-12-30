@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { track } from "@/lib/analytics";
 import { applyFilters, type Filters } from "@/lib/filters";
+import { LOGIN_ON } from "@/lib/loginOn";
 import { topSkills } from "@/lib/match";
 import { setPref } from "@/lib/prefs";
 import { ALL_FIELDS, ALL_TYPES, BOARD_LABELS, BOARDS, FIELD_LABELS, TYPE_LABELS, type Board, type Job } from "@/lib/types";
@@ -104,7 +105,7 @@ export function Welcome({ filters, home, startAtAlert, allJobs, skills, onSkills
                   <button type="button" className="focus-ring min-h-10 rounded-[10px] bg-btn px-5 text-[15px] font-semibold text-btn-ink" onClick={() => answer({})}>
                     {skills.length ? "Next" : "None of these"}
                   </button>
-                  <span className="text-[13px] text-muted">Jobs that ask for these come first. Your skills stay on this device.</span>
+                  <span className="text-[13px] text-muted">Jobs that ask for these come first. Your skills stay {LOGIN_ON ? "on this device unless you sign in" : "on this device"}.</span>
                 </div>
               </>
             ),

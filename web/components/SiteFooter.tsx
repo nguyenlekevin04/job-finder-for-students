@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { track } from "@/lib/analytics";
 import { feedbackHref } from "@/lib/legal";
+import { LOGIN_ON } from "@/lib/loginOn";
 import { useJobsFile } from "@/lib/useJobs";
 
 const SOURCE_LINKS: Record<string, string> = {
@@ -16,7 +17,9 @@ const SOURCE_LINKS: Record<string, string> = {
 const STEPS = [
   ["Collected every morning", "Job boards, employers and research institutes in Dresden, Leipzig, Chemnitz and Berlin are checked once a day. Jobs that have closed are removed the same morning."],
   ["Filtered for students", "Only Werkstudent roles, internships and thesis topics in AI, data, software and embedded systems make the cut."],
-  ["Saved in your browser", "Saved jobs, searches and application status stay on this device. No account needed."],
+  LOGIN_ON
+    ? ["Saved for you", "Saved jobs and applications stay on this device. Sign in if you want them on all your devices."]
+    : ["Saved in your browser", "Saved jobs, searches and application status stay on this device. No account needed."],
 ];
 
 export function SiteFooter() {

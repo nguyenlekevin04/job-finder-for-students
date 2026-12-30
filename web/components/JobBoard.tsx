@@ -16,14 +16,14 @@ import {
   type Filters,
 } from "@/lib/filters";
 import { filterEvents, track } from "@/lib/analytics";
-import { BOARD_LABELS, BOARDS, type Board, type Job } from "@/lib/types";
+import { ALL_FIELDS, BOARD_LABELS, BOARDS, type Board, type Job } from "@/lib/types";
 import { isNew, localDay, relativeTime, visitDayLabel } from "@/lib/format";
 import { useApplications } from "@/lib/useApplications";
 import { useBookmarks } from "@/lib/useBookmarks";
 import { useHidden } from "@/lib/useHidden";
 import { FEW_RESULTS } from "@/lib/suggest";
 import { BEST, matched, rememberSkills, storedSkills } from "@/lib/match";
-import { rememberInterests, withInterests } from "@/lib/interests";
+import { rememberInterests, storedInterests, withInterests } from "@/lib/interests";
 import { getPref, setPref } from "@/lib/prefs";
 import { isSearch, searchKey, useSavedSearches } from "@/lib/useSavedSearches";
 import { useJobsFile } from "@/lib/useJobs";
@@ -90,6 +90,18 @@ export function JobBoard({ home = "dresden" }: { home?: Board }) {
     if (paramStr === pushed) setPushed(null);
     else setFilters(filtersFromParams(new URLSearchParams(paramStr), home));
   }
+
+  // A sync brought skills and interests from another device: show them, or the next tap would write the old ones back.
+  // The interests only where the board still shows the stored choice, never on a shared link.
+  useEffect(() => {
+    const onSynced = (e: Event) => {
+      setSkills(storedSkills());
+      const before = (e as CustomEvent<Filters["fields"]>).detail.join();
+      if (before || !window.location.search) setFilters((f) => (ALL_FIELDS.filter((x) => f.fields.includes(x)).join() === before ? { ...f, fields: storedInterests() } : f));
+    };
+    window.addEventListener("dsj:synced", onSynced);
+    return () => window.removeEventListener("dsj:synced", onSynced);
+  }, []);
 
   // The board lives in the path (/berlin/), the other filters in the query string.
   useEffect(() => {

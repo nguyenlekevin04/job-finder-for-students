@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Serif, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
+import { AccountStart } from "@/components/AccountStart";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { ANALYTICS_ON, UMAMI_SCRIPT, UMAMI_WEBSITE_ID } from "@/lib/analytics";
+import { LOGIN_ON } from "@/lib/loginOn";
 import { moveScript } from "@/lib/legacyHost";
 
 const grotesk = Schibsted_Grotesk({ variable: "--font-grotesk", subsets: ["latin"] });
@@ -81,6 +83,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             STAGING · test site with test data. The real site is internstack.vercel.app
           </div>
         )}
+        {LOGIN_ON && <AccountStart />}
         <SiteHeader />
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-20 sm:px-8 lg:px-10">{children}</main>
         <SiteFooter />

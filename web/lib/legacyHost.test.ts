@@ -41,6 +41,17 @@ describe("moving to the new address", () => {
     expect(fresh.getItem("dsj:theme")).toBe("light"); // never overwrites what the new address has
   });
 
+  it("imports once per old address, so removed jobs don't come back", () => {
+    const to = run("https://dresden-jobs.vercel.app/", storage({ "dsj:bookmarks:v1": job("https://example.org/a") }))!;
+    const fresh = storage();
+    run(to, fresh, "https://dresden-jobs.vercel.app/");
+    fresh.setItem("dsj:bookmarks:v1", "{}");
+    run(to, fresh, "https://dresden-jobs.vercel.app/");
+    expect(fresh.getItem("dsj:bookmarks:v1")).toBe("{}");
+    run(to, fresh, "https://dresden-student-jobs.onrender.com/");
+    expect(fresh.getItem("dsj:bookmarks:v1")).toContain("j1");
+  });
+
   it("imports nothing without the old address as referrer", () => {
     const to = run("https://dresden-jobs.vercel.app/", storage({ "dsj:searches:v1": SEARCH }))!;
     const fresh = storage();

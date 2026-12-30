@@ -33,6 +33,7 @@ const env = {
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL: "",
   NEXT_PUBLIC_SUPABASE_ANON_KEY: "",
+  NEXT_PUBLIC_AUTH_URL: "https://auth.e2e.test", // sign-in on; the tests answer for it
   NEXT_PUBLIC_DEPLOY_ENV: "",
   NEXT_BASE_PATH: "",
 };

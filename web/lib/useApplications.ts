@@ -4,7 +4,8 @@ import { useCallback, useSyncExternalStore } from "react";
 
 // Application status, next step and notes per saved job, kept in this browser only.
 // Same pattern as useBookmarks: an external store over localStorage, every access in try/catch.
-const KEY = "dsj:applications:v1";
+export const APPLICATIONS_KEY = "dsj:applications:v1";
+const KEY = APPLICATIONS_KEY;
 const EVENT = "dsj:applications";
 
 export const STATUSES = ["applied", "interview", "offer", "rejected"] as const;
@@ -45,11 +46,14 @@ function clean({ status, date, next, note }: Application): Application {
   return { status, date, ...(okNext && { next }), ...(typeof note === "string" && { note }) };
 }
 
+export const cleanApplications = (raw: Record<string, unknown>): Store =>
+  Object.fromEntries(Object.entries(raw).flatMap(([id, v]) => (valid(v) ? [[id, clean(v)]] : [])));
+
 function read(): Store {
   if (snapshot) return snapshot;
   try {
     const raw = JSON.parse(window.localStorage.getItem(KEY) ?? "{}") as Record<string, unknown>;
-    snapshot = Object.fromEntries(Object.entries(raw).flatMap(([id, v]) => (valid(v) ? [[id, clean(v)]] : [])));
+    snapshot = cleanApplications(raw);
   } catch {
     snapshot = EMPTY;
   }
@@ -66,6 +70,9 @@ function write(next: Store) {
   }
   window.dispatchEvent(new Event(EVENT));
 }
+
+/** For lib/account.ts: what the student tracked on another device. */
+export const replaceApplications = (next: Store) => write(next);
 
 function subscribe(onChange: () => void) {
   const onStorage = (e: StorageEvent) => {
